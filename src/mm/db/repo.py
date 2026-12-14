@@ -116,6 +116,38 @@ class Repo:
     def event_names(self) -> list[str]:
         return [r[0] for r in self.conn.execute("SELECT name FROM events ORDER BY name")]
 
+    # --- compliance + decisions -------------------------------------------------
+    def add_compliance_flag(self, hypothesis_id: int | None, flag_type: str, term: str, matched: str,
+                            severity: str, source_url: str | None) -> int:
+        return self.conn.execute(
+            "INSERT INTO compliance_flags(hypothesis_id, flag_type, term, matched, source_url, severity, "
+            "created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (hypothesis_id, flag_type, term, matched, source_url, severity, utcnow())).lastrowid
+
+    def get_flag(self, flag_id: int) -> sqlite3.Row | None:
+        return self.conn.execute("SELECT * FROM compliance_flags WHERE id = ?", (flag_id,)).fetchone()
+
+    def unresolved_flags(self, hypothesis_id: int | None = None) -> list[sqlite3.Row]:
+        sql = "SELECT * FROM compliance_flags WHERE resolved_by_decision_id IS NULL"
+        args: tuple = ()
+        if hypothesis_id is not None:
+            sql += " AND hypothesis_id = ?"
+            args = (hypothesis_id,)
+        return self.conn.execute(sql + " ORDER BY id", args).fetchall()
+
+    def resolve_flag(self, flag_id: int, decision_id: int) -> None:
+        self.conn.execute("UPDATE compliance_flags SET resolved_by_decision_id = ? WHERE id = ?",
+                          (decision_id, flag_id))
+
+    def add_decision(self, hypothesis_id: int | None, action: str, reason: str,
+                     model_version: str | None, actor: str) -> int:
+        return self.conn.execute(
+            "INSERT INTO decisions(ts, hypothesis_id, action, reason, model_version, actor) "
+            "VALUES (?, ?, ?, ?, ?, ?)", (utcnow(), hypothesis_id, action, reason, model_version, actor)).lastrowid
+
+    def decisions(self) -> list[sqlite3.Row]:
+        return self.conn.execute("SELECT * FROM decisions ORDER BY id").fetchall()
+
     # --- transactions ----------------------------------------------------------
     def begin(self) -> None:
         self.conn.execute("BEGIN")

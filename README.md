@@ -32,13 +32,15 @@ the business's memory.
 | `mm restore FILE` | Restore a snapshot |
 | `mm ingest FILE.csv` | Import keyword/market data (eRank, Everbee, Helium 10, or `templates/niches_template.csv`) |
 | `mm niches` | List niches and their latest data |
+| `mm check "text"` | Compliance gate: blocks trademarks, franchises, misleading claims (`--file` for many lines, `--image` for pictures) |
+| `mm flags` / `mm override` | Review flags; clear one only with a recorded human reason |
 | `mm calendar` | Events whose listing windows are open or opening soon (`--all` for every event) |
 
 ## Status
 
 - [x] M0: skeleton, config, database, logging, secrets guard, backups, doctor
 - [x] M1: CSV ingest + seasonal calendar
-- [ ] M2: compliance gate
+- [x] M2: compliance gate
 - [ ] M3: scoring + weekly allocator
 - [ ] M4: digital downloads + KDP books + QA
 - [ ] M5: listing writer + Etsy/Printify publishing + fulfillment queue

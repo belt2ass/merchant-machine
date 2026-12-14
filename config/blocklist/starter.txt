@@ -1,14 +1,14 @@
-# Starter compliance blocklist for Merchant Machine (M2 loads this).
-# One term per line. "#" = comment. Fuzzy matching catches plurals/spacing.
-# Fail closed: if a term MIGHT be protected, it goes here. Remove only with a
-# recorded override decision. This list is a starting point, not legal advice.
+# Starter blocklist. Format:  term  or  term | severity  (low/medium/high/critical).
+# Default severity is high, which BLOCKS. medium = flagged for review, not blocked
+# (used for brand names that are also everyday words, like 'frozen').
+# Add your own terms to custom.txt so updates to this file never clobber them.
 
 # --- kids' characters & franchises (classroom/Valentine risk) ---
 disney
 pixar
 marvel
 star wars
-frozen
+frozen | medium
 bluey
 paw patrol
 peppa pig
@@ -19,7 +19,7 @@ roblox
 sesame street
 dr seuss
 cat in the hat
-peanuts
+peanuts | medium
 snoopy
 hello kitty
 sanrio
@@ -29,7 +29,7 @@ lego
 squishmallow
 care bears
 harry potter
-sonic
+sonic | medium
 super mario
 spiderman
 looney tunes
@@ -38,38 +38,34 @@ cocomelon
 gabby's dollhouse
 pete the cat
 grinch
-
 # --- candy / product brands that show up in Valentine puns ---
 sweethearts
 conversation hearts brand
 m&m
 skittles
-starburst
+starburst | medium
 hershey
 kit kat
 reese's
-nerds
-pop rocks
+nerds | medium
+pop rocks | medium
 ring pop
 crayola
 play-doh
 nerf
 stanley cup
 starbucks
-
 # --- school / teacher brands ---
 teachers pay teachers
 scholastic
-target dollar spot
-
+target dollar spot | medium
 # --- nurse / medical brands ---
-figs
+figs | medium
 littmann
 grey's anatomy
 johnson & johnson
 red cross
 american red cross
-
 # --- public safety / dispatch (agency marks & seals) ---
 fbi
 nypd
@@ -77,7 +73,6 @@ lapd
 fdny
 911 official seal
 department of homeland security
-
 # --- sports leagues, events, teams (block all team names; add as found) ---
 nfl
 nba
@@ -90,24 +85,57 @@ super bowl
 olympics
 olympic
 world cup
-
 # --- universities (add specific schools as found) ---
 harvard
 yale
 stanford
 alabama crimson tide
-
 # --- celebrities & music ---
 taylor swift
 eras tour
 swiftie
 beyonce
 bts
-
 # --- phrases to verify before ever using ---
-# (trademark trolls register popular phrases; keep these blocked until checked)
 nurse life
 teacher life
 dispatcher life
 it's a beautiful day to save lives
 keep calm and
+
+# --- added for M2: characters & franchise terms often used without the brand name ---
+pikachu
+hogwarts
+mickey mouse
+minnie mouse
+baby yoda
+grogu
+stitch | medium
+lightning mcqueen
+elmo
+cookie monster
+winnie the pooh | medium
+olaf | medium
+spongebob
+sesame street
+daniel tiger
+ms rachel
+blippi
+hatsune miku
+
+# --- more brands ---
+tiktok
+instagram
+youtube
+nike
+adidas
+coca cola
+pepsi
+apple watch
+owala
+yeti
+lululemon
+crocs
+jordan | medium
+mcdonald's
+chick-fil-a

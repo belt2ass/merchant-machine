@@ -131,4 +131,4 @@ A private tool used only by me to manage my own Etsy shop. It creates and update
 
 ## 5. Compliance blocklist
 
-Saved separately as `blocklist_starter.txt`. Nothing to do; the machine loads it in M2.
+Now lives in `config/blocklist/` (the machine loads it automatically). Add your own terms to `config/blocklist/custom.txt`.

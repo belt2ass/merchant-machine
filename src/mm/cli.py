@@ -4,7 +4,7 @@ Contract:
     main(argv) -> exit code. Every command runs inside a logged run (run_id
     in logs/ and, once the DB exists, in the runs table).
 
-Commands: init, doctor, backup, restore (M0); ingest, niches, calendar (M1).
+Commands: init, doctor, backup, restore (M0); ingest, niches, calendar (M1); check, flags, override (M2).
 
 Failure modes:
     Known errors (config, migration, backup) print one clear line and exit 1;
@@ -22,6 +22,8 @@ import yaml
 
 from . import __version__, backup, config, doctor
 from .calendar import events as cal
+from .compliance import gate as cg
+from .compliance.ocr import get_engine
 from .db import migrate as dbm
 from .sensing import ingest as ing
 from .sensing.base import SourceError
@@ -158,7 +160,70 @@ def cmd_calendar(root: Path, args, log) -> int:
     return 0
 
 
-COMMANDS = {"init": cmd_init, "doctor": cmd_doctor, "backup": cmd_backup, "restore": cmd_restore,
+def _print_result(label: str, res: "cg.GateResult") -> None:
+    verdict = "BLOCKED" if res.blocked else ("REVIEW " if res.flags else "PASS   ")
+    print(f"{verdict} {label}")
+    for f in res.flags:
+        sym = "✗" if f.blocks else "!"
+        how = f" (near-miss: '{f.matched}')" if f.flag_type == "fuzzy" else ""
+        where = "" if f.where == "text" else f" in {f.where}"
+        print(f"    {sym} {f.severity:8s} {f.flag_type:15s} '{f.term}'{how}{where}")
+
+
+def cmd_check(root: Path, args, log) -> int:
+    gate = cg.Gate(cg.load_terms(root / "config" / "blocklist"), get_engine())
+    items: list[tuple[str, list[str], list[Path]]] = []
+    if args.file:
+        for line in Path(args.file).read_text().splitlines():
+            line = line.strip()
+            if line and not line.startswith("#"):
+                items.append((line, [line], []))
+    if args.text or args.image:
+        items.append((" / ".join(args.text) or "(images)", list(args.text), [Path(i) for i in args.image]))
+    if not items:
+        print("nothing to check: give text, --file, or --image", file=sys.stderr)
+        return 1
+    blocked = 0
+    for label, texts, images in items:
+        res = gate.evaluate(texts, images)
+        blocked += res.blocked
+        _print_result(label[:90], res)
+        log.info("compliance_check", label=label[:200], blocked=res.blocked, flags=len(res.flags))
+    if len(items) > 1:
+        print(f"\n{blocked} of {len(items)} blocked")
+    return 1 if blocked else 0
+
+
+def cmd_flags(root: Path, args, log) -> int:
+    repo = _open_db(root, config.load(root))
+    rows = repo.unresolved_flags()
+    repo.conn.close()
+    if not rows:
+        print("No unresolved compliance flags.")
+        return 0
+    print(f"{'flag':>5}  {'hyp':>5}  {'severity':8s} {'type':15s} term")
+    for r in rows:
+        print(f"{r['id']:>5}  {r['hypothesis_id'] or '-':>5}  {r['severity']:8s} {r['flag_type']:15s} {r['term']}")
+    print("\nClear one (only if you're sure):  mm override FLAG --reason \"why this is safe\"")
+    return 0
+
+
+def cmd_override(root: Path, args, log) -> int:
+    repo = _open_db(root, config.load(root))
+    try:
+        did = cg.override(repo, args.flag_id, args.reason)
+    except cg.OverrideRefused as e:
+        print(f"refused: {e}", file=sys.stderr)
+        return 1
+    finally:
+        repo.conn.close()
+    log.info("compliance_override", flag_id=args.flag_id, decision_id=did)
+    print(f"Flag #{args.flag_id} cleared. Decision #{did} records who, when, and why.")
+    return 0
+
+
+COMMANDS = {"check": cmd_check, "flags": cmd_flags, "override": cmd_override,
+            "init": cmd_init, "doctor": cmd_doctor, "backup": cmd_backup, "restore": cmd_restore,
             "ingest": cmd_ingest, "niches": cmd_niches, "calendar": cmd_calendar}
 
 
@@ -182,6 +247,14 @@ def build_parser() -> argparse.ArgumentParser:
     c.add_argument("--days", type=int, default=120, help="horizon for upcoming windows (default 120)")
     c.add_argument("--today", help="pretend today is YYYY-MM-DD")
     c.add_argument("--all", action="store_true", help="show every event")
+    k = sub.add_parser("check", help="run the compliance gate on text, a file of lines, or images")
+    k.add_argument("text", nargs="*", default=[])
+    k.add_argument("--file", help="check each line of a text file separately")
+    k.add_argument("--image", action="append", default=[], help="image to OCR-check (repeatable)")
+    sub.add_parser("flags", help="list unresolved compliance flags")
+    o = sub.add_parser("override", help="clear a compliance flag (human decision, recorded forever)")
+    o.add_argument("flag_id", type=int)
+    o.add_argument("--reason", required=True)
     return p
 
 

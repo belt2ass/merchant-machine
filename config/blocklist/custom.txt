@@ -1,0 +1,1 @@
+# Your own additions. Same format as starter.txt:  term  or  term | severity
