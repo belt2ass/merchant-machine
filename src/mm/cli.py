@@ -4,7 +4,7 @@ Contract:
     main(argv) -> exit code. Every command runs inside a logged run (run_id
     in logs/ and, once the DB exists, in the runs table).
 
-Commands: init, doctor, backup, restore (M0); ingest, niches, calendar (M1); check, flags, override (M2); score, plan (M3); propose, build, hypotheses (M4).
+Commands: init, doctor, backup, restore (M0); ingest, niches, calendar (M1); check, flags, override (M2); score, plan (M3); propose, build, hypotheses (M4); list, approve, publish, etsy, orders (M5).
 
 Failure modes:
     Known errors (config, migration, backup) print one clear line and exit 1;
@@ -24,6 +24,7 @@ from . import __version__, backup, config, doctor
 from .calendar import events as cal
 from .compliance import gate as cg
 from .compliance.ocr import get_engine
+from . import cli_publish
 from .production import build as prod
 from .scoring import allocator as alloc
 from .scoring import run as scoring_run
@@ -343,7 +344,7 @@ def cmd_hypotheses(root: Path, args, log) -> int:
     return 0
 
 
-COMMANDS = {"propose": cmd_propose, "build": cmd_build, "hypotheses": cmd_hypotheses, "score": cmd_score, "plan": cmd_plan, "check": cmd_check, "flags": cmd_flags, "override": cmd_override,
+COMMANDS = {**cli_publish.COMMANDS, "propose": cmd_propose, "build": cmd_build, "hypotheses": cmd_hypotheses, "score": cmd_score, "plan": cmd_plan, "check": cmd_check, "flags": cmd_flags, "override": cmd_override,
             "init": cmd_init, "doctor": cmd_doctor, "backup": cmd_backup, "restore": cmd_restore,
             "ingest": cmd_ingest, "niches": cmd_niches, "calendar": cmd_calendar}
 
@@ -384,6 +385,7 @@ def build_parser() -> argparse.ArgumentParser:
     bu.add_argument("hypothesis_id", type=int)
     bu.add_argument("--names", help="text file, one name per line, for personalized cards")
     sub.add_parser("hypotheses", help="list hypotheses and their status")
+    cli_publish.add_parsers(sub)
     k = sub.add_parser("check", help="run the compliance gate on text, a file of lines, or images")
     k.add_argument("text", nargs="*", default=[])
     k.add_argument("--file", help="check each line of a text file separately")

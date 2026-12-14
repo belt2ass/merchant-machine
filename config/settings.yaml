@@ -45,3 +45,9 @@ autonomy:                  # see PLAN.md 8b; everything starts supervised
 
 shop:
   name: "Your Shop Name"   # printed on KDP covers and title pages: set to your real shop/pen name
+
+etsy:
+  # Register this exact address as a Redirect URI on your Etsy app (etsy.com/developers/your-apps).
+  # Etsy requires https://. Nothing needs to run there: you copy the address back into  mm etsy connect.
+  redirect_uri: "https://localhost/mm-callback"
+  token_url: "https://openapi.etsy.com/v3/public/oauth/token"   # spec value; docs page says api.etsy.com

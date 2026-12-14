@@ -18,7 +18,7 @@ EXPECTED_TABLES = {
 
 def test_migrate_creates_schema_and_is_idempotent(root):
     conn = dbm.connect(root / "data" / "mm.db")
-    assert dbm.migrate(conn, root / "migrations") == ["0001_init", "0002_hypothesis_theme"]
+    assert dbm.migrate(conn, root / "migrations") == sorted(p.stem for p in (root / "migrations").glob("*.sql"))
     assert set(Repo(conn).table_names()) == EXPECTED_TABLES
     assert dbm.migrate(conn, root / "migrations") == []
     assert conn.execute("PRAGMA foreign_keys").fetchone()[0] == 1

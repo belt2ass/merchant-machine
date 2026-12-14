@@ -40,6 +40,13 @@ def test_unknown_motif_raises():
         draw.draw_motif("dragon", ImageDraw.Draw(Image.new("RGB", (10, 10))), (0, 0, 9, 9), True, {})
 
 
+def test_readable_reaches_contrast_ratio():
+    assert draw.contrast((0, 0, 0), (255, 255, 255)) == pytest.approx(21, rel=0.01)
+    pastel = (200, 170, 230)
+    assert draw.contrast(pastel, (255, 255, 255)) < 4.5 <= draw.contrast(draw.readable(pastel), (255, 255, 255))
+    assert draw.readable((20, 20, 20)) == (20, 20, 20)
+
+
 def test_fit_text_shrinks_to_width():
     d = ImageDraw.Draw(Image.new("RGB", (100, 100)))
     f = draw.fit_text(d, "A fairly long headline for the page", 400, 200)
@@ -170,9 +177,10 @@ def test_spine_width():
     assert products.spine_width_in(100) == pytest.approx(0.2252)
 
 
+@pytest.mark.parametrize("key", THEMES)
 @pytest.mark.parametrize("kind", ["digital_cards", "digital_word_search", "digital_bingo"])
-def test_digital_products_build_and_pass_qa(tmp_path, kind):
-    r = products.PRODUCTS[kind](theme("st_patricks"), tmp_path)
+def test_digital_products_build_and_pass_qa(tmp_path, kind, key):
+    r = products.PRODUCTS[kind](theme(key), tmp_path)
     assert r.qa.passed, r.qa.detail
     assert any(f.suffix == ".pdf" for f in r.files) and any(f.suffix == ".jpg" for f in r.files)
     assert r.texts and r.ocr_images

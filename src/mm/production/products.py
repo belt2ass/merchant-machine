@@ -32,7 +32,7 @@ from PIL import Image, ImageDraw, ImageFilter
 
 from . import pages as pg
 from . import qa
-from .draw import INK, WHITE, center_text, draw_motif, fit_text, font, heart, script
+from .draw import INK, WHITE, center_text, draw_motif, fit_text, font, heart, readable, script
 
 ETSY_MAX_FILE_MB = 20          # VERIFY: Etsy digital file size limit
 KDP_MAX_INTERIOR_MB = 650      # VERIFY
@@ -62,12 +62,14 @@ def save_pdf(pages: list[Image.Image], path: Path) -> Path:
 def listing_image(pages: list[Image.Image], title: str, sub: str, badge: str, theme: pg.Theme, path: Path) -> Path:
     W, H = 3000, 2250
     p = theme.palette
-    bg = tuple(min(255, c + 12) for c in p["light"])
+    # a tint deep enough that white pages stand out in Etsy's small search thumbnails
+    bg = tuple(int(0.8 * l + 0.2 * c) for l, c in zip(p["light"], p["primary"]))
     img = Image.new("RGB", (W, H), bg)
     d = ImageDraw.Draw(img)
     rnd = random.Random(len(title))
     for _ in range(40):
-        heart(d, rnd.uniform(0, W), rnd.uniform(0, H), rnd.uniform(50, 140), fill=p["light"], outline=None, width=0)
+        heart(d, rnd.uniform(0, W), rnd.uniform(0, H), rnd.uniform(50, 140),
+              fill=tuple(min(255, c + 14) for c in bg), outline=None, width=0)
     shown = (pages * 3)[:3]
     for pgimg, (angle, cx) in zip(shown, [(-6, 330), (0, 1050), (6, 1770)]):
         t = pgimg.convert("RGB").copy()
@@ -81,11 +83,12 @@ def listing_image(pages: list[Image.Image], title: str, sub: str, badge: str, th
         img.paste(layer, (int(cx - layer.width / 2 + 400), 740), layer)
     d = ImageDraw.Draw(img)
     d.rounded_rectangle([120, 90, W - 120, 640], radius=60, fill=WHITE)
-    center_text(d, W / 2, 110, title, fit_text(d, title, W - 400, 230, script), fill=p["primary"])
+    ink = readable(p["primary"])  # pastel palettes still read at thumbnail size
+    center_text(d, W / 2, 110, title, fit_text(d, title, W - 400, 230, script), fill=ink)
     center_text(d, W / 2, 470, sub, fit_text(d, sub, W - 400, 110))
     bf = font(80, "Bold")
     bw = d.textlength(badge, font=bf) + 120
-    d.rounded_rectangle([W / 2 - bw / 2, H - 230, W / 2 + bw / 2, H - 90], radius=70, fill=p["primary"])
+    d.rounded_rectangle([W / 2 - bw / 2, H - 230, W / 2 + bw / 2, H - 90], radius=70, fill=ink)
     center_text(d, W / 2, H - 213, badge, bf, fill=WHITE)
     path.parent.mkdir(parents=True, exist_ok=True)
     img.save(path, quality=92)

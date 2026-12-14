@@ -40,6 +40,27 @@ the business's memory.
 | `mm build HYP_ID [--names names.txt]` | Make the files (PDFs, listing images, KDP upload folder), then QA + compliance + OCR them |
 | `mm hypotheses` | Every product idea and where it stands (approved_build / built / qa_failed / blocked) |
 
+| `mm list HYP_ID [--personalized]` | Write the Etsy listing (title, 13 tags, description), compliance-check it |
+| `mm listing ID` / `mm listings` | Read a listing in full / see all of them |
+| `mm approve ID --reason "..."` | **Your** sign-off for that exact listing. Any change to the copy or files needs a new one |
+| `mm publish ID` | Dry run: shows exactly what would be sent. Add `--live` to send it to Etsy |
+| `mm etsy connect` / `status` / `taxonomy "cards"` | Link your Etsy shop (once), check it, find category ids |
+| `mm orders pull` → `render ID` → `approve ID` → `sent ID` | Personalized orders: fetch, print the names, you check, you send |
+
+### Before the first `mm publish --live`
+1. Etsy approves your API app (etsy.com/developers). Put the **keystring** and **shared secret** in `.env`
+   as `ETSY_API_KEY` and `ETSY_SHARED_SECRET`.
+2. On the app page, add the redirect URI from `config/settings.yaml` (`https://localhost/mm-callback`).
+3. `mm etsy connect` and follow the two steps it prints.
+4. `mm etsy taxonomy "greeting cards"` (and "puzzles", "party games") → put the ids in `config/listing.yaml`.
+5. Read Etsy's Creativity Standards, check the `disclosure` text in `config/listing.yaml`, set
+   `disclosure_confirmed: true`.
+
+What publishing checks, every time, before anything reaches Etsy: your approval of that exact listing, no open
+compliance flags, disclosure confirmed, category set, the daily cap, the monthly spend ceiling ($0.20 fee), files
+present and under 20 MB. A failed publish resumes where it stopped and never creates a second Etsy listing.
+Etsy facts the code relies on (and the few it couldn't verify) are in `docs/etsy_api_notes.md`.
+
 Products: `digital_cards`, `digital_word_search`, `digital_bingo` (Etsy instant downloads) and `kdp_activity`
 (a 48-page KDP paperback: interior.pdf, cover.pdf, metadata.json and a CHECKLIST.md you follow when uploading by hand).
 Themes live in `config/themes/` (valentines, st_patricks, easter, nurses_week). Set `shop.name` in
@@ -53,7 +74,7 @@ Themes live in `config/themes/` (valentines, st_patricks, easter, nurses_week). 
 - [x] M2: compliance gate
 - [x] M3: scoring + weekly allocator
 - [x] M4: digital downloads + KDP books + QA
-- [ ] M5: listing writer + Etsy/Printify publishing + fulfillment queue
+- [x] M5: listing writer + Etsy publishing + personalized-order queue (Printify waits for physical products)
 - [ ] M6–M12: see PLAN.md
 
 `handmade/` holds the first products, made before the machine existed.

@@ -25,6 +25,27 @@ WHITE = (255, 255, 255)
 GRID_GRAY = (170, 170, 170)
 
 
+def _lum(c) -> float:
+    def ch(v):
+        v /= 255
+        return v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4
+    r, g, b = (ch(x) for x in c[:3])
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+def contrast(a, b) -> float:
+    la, lb = sorted((_lum(a), _lum(b)), reverse=True)
+    return (la + 0.05) / (lb + 0.05)
+
+
+def readable(color, bg=(255, 255, 255), ratio: float = 4.5):
+    """Darken `color` step by step until it reaches the WCAG contrast `ratio` against `bg`."""
+    c = tuple(color[:3])
+    while contrast(c, bg) < ratio and any(c):
+        c = tuple(int(x * 0.92) for x in c)
+    return c
+
+
 def font(size: int, weight: str = "SemiBold") -> ImageFont.FreeTypeFont:
     f = ImageFont.truetype(str(FONT_DIR / "Fredoka-var.ttf"), size)
     f.set_variation_by_name(weight)

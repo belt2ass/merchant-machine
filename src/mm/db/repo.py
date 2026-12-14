@@ -211,10 +211,83 @@ class Repo:
                           (decision_id, flag_id))
 
     def add_decision(self, hypothesis_id: int | None, action: str, reason: str,
-                     model_version: str | None, actor: str) -> int:
+                     model_version: str | None, actor: str, listing_id: int | None = None) -> int:
         return self.conn.execute(
-            "INSERT INTO decisions(ts, hypothesis_id, action, reason, model_version, actor) "
-            "VALUES (?, ?, ?, ?, ?, ?)", (utcnow(), hypothesis_id, action, reason, model_version, actor)).lastrowid
+            "INSERT INTO decisions(ts, hypothesis_id, action, reason, model_version, actor, listing_id) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (utcnow(), hypothesis_id, action, reason, model_version, actor, listing_id)).lastrowid
+
+    def listing_decision(self, listing_id: int, action: str) -> sqlite3.Row | None:
+        return self.conn.execute("SELECT * FROM decisions WHERE listing_id = ? AND action = ? ORDER BY id DESC LIMIT 1",
+                                 (listing_id, action)).fetchone()
+
+    # ---- listings (M5)
+    def add_listing(self, hypothesis_id: int, storefront: str, key: str, title: str, description: str,
+                    tags: list[str], keyword_set: dict, ai_disclosure: str, price: float, personalized: bool) -> int:
+        return self.conn.execute(
+            "INSERT INTO listings(hypothesis_id, storefront, owner_system, idempotency_key, title, description, "
+            "tags_json, keyword_set_json, ai_disclosure, price, personalized, created_at, status) "
+            "VALUES (?, ?, 'mm', ?, ?, ?, ?, ?, ?, ?, ?, ?, 'draft')",
+            (hypothesis_id, storefront, key, title, description, json.dumps(tags), json.dumps(keyword_set),
+             ai_disclosure, price, int(personalized), utcnow())).lastrowid
+
+    def get_listing(self, listing_id: int) -> sqlite3.Row | None:
+        return self.conn.execute("SELECT * FROM listings WHERE id = ?", (listing_id,)).fetchone()
+
+    def listing_by_key(self, key: str) -> sqlite3.Row | None:
+        return self.conn.execute("SELECT * FROM listings WHERE idempotency_key = ?", (key,)).fetchone()
+
+    def listing_by_external(self, storefront: str, external_id: str) -> sqlite3.Row | None:
+        return self.conn.execute("SELECT * FROM listings WHERE storefront = ? AND external_id = ?",
+                                 (storefront, str(external_id))).fetchone()
+
+    def list_listings(self) -> list[sqlite3.Row]:
+        return self.conn.execute("SELECT l.*, h.product_type, h.theme FROM listings l "
+                                 "JOIN hypotheses h ON h.id = l.hypothesis_id ORDER BY l.id").fetchall()
+
+    def open_drafts(self, hypothesis_id: int, storefront: str) -> list[sqlite3.Row]:
+        return self.conn.execute("SELECT * FROM listings WHERE hypothesis_id = ? AND storefront = ? AND status = 'draft'",
+                                 (hypothesis_id, storefront)).fetchall()
+
+    def set_listing(self, listing_id: int, **fields) -> None:
+        allowed = {"status", "external_id", "url", "progress_json", "last_error", "published_at"}
+        bad = set(fields) - allowed
+        if bad:
+            raise ValueError(f"not settable: {bad}")
+        cols = ", ".join(f"{k} = ?" for k in fields)
+        self.conn.execute(f"UPDATE listings SET {cols} WHERE id = ?", (*fields.values(), listing_id))
+
+    def published_since(self, storefront: str, since_iso: str) -> int:
+        return self.conn.execute("SELECT COUNT(*) FROM listings WHERE storefront = ? AND published_at >= ?",
+                                 (storefront, since_iso)).fetchone()[0]
+
+    # ---- fulfillments (M5)
+    def add_fulfillment(self, listing_id: int, order_id: str, received_at: str, personalization: str | None,
+                        names_count: int | None, due_by: str, routed_to: str) -> int | None:
+        """Returns the new id, or None if this order line was already queued (idempotent)."""
+        cur = self.conn.execute(
+            "INSERT OR IGNORE INTO fulfillments(listing_id, external_order_id, received_at, personalization, "
+            "names_count, due_by, routed_to) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (listing_id, order_id, received_at, personalization, names_count, due_by, routed_to))
+        return cur.lastrowid if cur.rowcount else None
+
+    def get_fulfillment(self, fid: int) -> sqlite3.Row | None:
+        return self.conn.execute("SELECT * FROM fulfillments WHERE id = ?", (fid,)).fetchone()
+
+    def list_fulfillments(self, open_only: bool = True) -> list[sqlite3.Row]:
+        sql = ("SELECT f.*, l.title, l.hypothesis_id FROM fulfillments f JOIN listings l ON l.id = f.listing_id"
+               + (" WHERE f.status NOT IN ('sent', 'delivered')" if open_only else "") + " ORDER BY f.due_by")
+        return self.conn.execute(sql).fetchall()
+
+    def set_fulfillment(self, fid: int, **fields) -> None:
+        allowed = {"status", "compliance_status", "output_asset_id"}
+        if set(fields) - allowed:
+            raise ValueError(f"not settable: {set(fields) - allowed}")
+        cols = ", ".join(f"{k} = ?" for k in fields)
+        self.conn.execute(f"UPDATE fulfillments SET {cols} WHERE id = ?", (*fields.values(), fid))
+
+    def latest_order_received(self) -> str | None:
+        return self.conn.execute("SELECT MAX(received_at) FROM fulfillments").fetchone()[0]
 
     def decisions(self) -> list[sqlite3.Row]:
         return self.conn.execute("SELECT * FROM decisions ORDER BY id").fetchall()
