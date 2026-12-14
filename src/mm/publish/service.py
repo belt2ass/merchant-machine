@@ -46,6 +46,8 @@ STOREFRONT = "etsy"
 LISTING_FEE = 0.20
 MAX_FILE_MB = 20
 MIN_REASON = 15
+LISTABLE = ("built", "published", "measuring", "winner")
+MAX_PERSONALIZATION_CHARS = 1024  # Etsy's real limit isn't in the spec; stay conservative
 
 
 class PublishRefused(Exception):
@@ -88,8 +90,9 @@ def draft(repo: Repo, cfg: Config, root: Path, hyp_id: int, gate: cg.Gate, perso
     h = repo.get_hypothesis(hyp_id)
     if h is None:
         raise PublishRefused(f"no hypothesis #{hyp_id}")
-    if h["status"] != "built":
-        raise PublishRefused(f"hypothesis #{hyp_id} is '{h['status']}': only 'built' products can be listed")
+    if h["status"] not in LISTABLE:
+        raise PublishRefused(f"hypothesis #{hyp_id} is '{h['status']}': only built (or already selling) "
+                             f"products can be listed")
     if h["product_type"] == "kdp_activity":
         raise PublishRefused("KDP books are uploaded on kdp.amazon.com by hand (see the CHECKLIST.md in the build)")
     if cg.is_blocked(repo, hyp_id):
@@ -97,6 +100,13 @@ def draft(repo: Repo, cfg: Config, root: Path, hyp_id: int, gate: cg.Gate, perso
     assets = repo.assets_for(hyp_id)
     if any(a["qa_status"] != "pass" for a in assets):
         raise PublishRefused("some files failed QA: rebuild first")
+    tier = None
+    if h["bulk_tier"]:
+        from ..production.build import bulk_tiers
+        tier = bulk_tiers(root).get(h["bulk_tier"])
+        if tier is None:
+            raise PublishRefused(f"bulk tier '{h['bulk_tier']}' is no longer in config/listing.yaml")
+        personalized = True
     if personalized and h["product_type"] != "digital_cards":
         raise PublishRefused("only cards can be personalized right now")
     files, images = _assets(repo, cfg, hyp_id)
@@ -107,7 +117,7 @@ def draft(repo: Repo, cfg: Config, root: Path, hyp_id: int, gate: cg.Gate, perso
     feats = repo.latest_features(h["niche_id"])
     try:
         d = writer.write(lcfg, h["product_type"], h["theme"], niche["seed_term"],
-                         dict(feats) if feats else None, h["price"], personalized)
+                         dict(feats) if feats else None, h["price"], personalized, tier)
     except writer.WriterError as e:
         raise PublishRefused(str(e))
     check = gate.evaluate([d.title, d.description, *d.tags, d.alt_text])
@@ -240,13 +250,21 @@ def publish(repo: Repo, cfg: Config, root: Path, listing_id: int, client: EtsyCl
                 save()
             elif kind == "personalize":
                 pz = lcfg["personalization"]
-                client.set_personalization(prog["listing_id"], pz["question"], pz["instructions"], pz["max_chars"])
+                instr, chars = pz["instructions"], pz["max_chars"]
+                if h["bulk_tier"]:
+                    t = lcfg["bulk"]["tiers"][h["bulk_tier"]]
+                    instr = (f"One name per line, up to {t['max_names']}. Long list? Type LIST here and send "
+                             f"it in Etsy Messages.")
+                    chars = MAX_PERSONALIZATION_CHARS
+                client.set_personalization(prog["listing_id"], pz["question"], instr, min(chars, MAX_PERSONALIZATION_CHARS))
                 prog["personalization"] = True
                 save()
             elif kind == "activate":
                 r = client.activate(prog["listing_id"])
                 cost.charge(repo, cfg, "etsy_listing_fee", LISTING_FEE, f"listing {listing_id}", run_id)
                 rep.url = r.get("url") or f"https://www.etsy.com/listing/{prog['listing_id']}"
+                if h["status"] == "built":
+                    repo.set_hypothesis_status(h["id"], "published")
                 save(status="live", published_at=utcnow(), url=rep.url)
             rep.steps.append(step[1])
     except (EtsyError, HttpError) as e:

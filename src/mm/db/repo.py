@@ -81,6 +81,56 @@ class Repo:
         sql = f"INSERT INTO niche_features({', '.join(cols)}) VALUES ({', '.join('?' * len(cols))})"
         return self.conn.execute(sql, vals).lastrowid
 
+    def feature_rows(self, niche_id: int) -> list[sqlite3.Row]:
+        """All feature rows for a niche, newest first (scoring merges them field by field)."""
+        return self.conn.execute("SELECT * FROM niche_features WHERE niche_id = ? ORDER BY ts DESC, id DESC",
+                                 (niche_id,)).fetchall()
+
+    # ---- intel (M6)
+    def add_winner_pattern(self, niche_id: int, source: str, pattern: dict, raw: dict) -> int:
+        cols = ["niche_id", "source", *pattern.keys(), "raw_json", "created_at"]
+        vals = [niche_id, source, *pattern.values(), json.dumps(raw, default=str), utcnow()]
+        return self.conn.execute(f"INSERT INTO winner_patterns({', '.join(cols)}) VALUES "
+                                 f"({', '.join('?' * len(cols))})", vals).lastrowid
+
+    def patterns_for(self, niche_id: int, since: str | None = None) -> list[sqlite3.Row]:
+        return self.conn.execute("SELECT * FROM winner_patterns WHERE niche_id = ? AND created_at >= ? ORDER BY id",
+                                 (niche_id, since or "")).fetchall()
+
+    def add_review_gap(self, niche_id: int, gap: str, count: int, quotes: list[str], source: str) -> int:
+        return self.conn.execute(
+            "INSERT INTO review_gaps(niche_id, gap, count, example_quotes_json, ts, source) VALUES (?, ?, ?, ?, ?, ?)",
+            (niche_id, gap, count, json.dumps(quotes), utcnow(), source)).lastrowid
+
+    def review_gaps_for(self, niche_id: int) -> list[sqlite3.Row]:
+        """Latest count per gap (most recent mining run wins)."""
+        return self.conn.execute(
+            "SELECT g.* FROM review_gaps g WHERE g.niche_id = ? AND g.id = (SELECT id FROM review_gaps WHERE "
+            "niche_id = g.niche_id AND gap = g.gap ORDER BY ts DESC, id DESC LIMIT 1) ORDER BY g.count DESC",
+            (niche_id,)).fetchall()
+
+    # ---- outcomes (M6). Cumulative snapshots; the learning layer computes deltas.
+    def add_outcome(self, listing_id: int, ts: str, source: str, values: dict, raw: dict) -> int:
+        cols = ["listing_id", "ts", "source", *values.keys(), "raw_json"]
+        return self.conn.execute(f"INSERT INTO outcomes({', '.join(cols)}) VALUES ({', '.join('?' * len(cols))})",
+                                 [listing_id, ts, source, *values.values(), json.dumps(raw, default=str)]).lastrowid
+
+    def outcome_rows(self, listing_id: int) -> list[sqlite3.Row]:
+        return self.conn.execute("SELECT * FROM outcomes WHERE listing_id = ? ORDER BY ts DESC, id DESC",
+                                 (listing_id,)).fetchall()
+
+    def live_listings(self, storefront: str | None = None) -> list[sqlite3.Row]:
+        sql = ("SELECT l.*, h.product_type, h.theme, h.niche_id FROM listings l JOIN hypotheses h "
+               "ON h.id = l.hypothesis_id WHERE l.status IN ('live', 'inactive')")
+        args: tuple = ()
+        if storefront:
+            sql += " AND l.storefront = ?"
+            args = (storefront,)
+        return self.conn.execute(sql + " ORDER BY l.id", args).fetchall()
+
+    def listings_for_hypothesis(self, hyp_id: int) -> list[sqlite3.Row]:
+        return self.conn.execute("SELECT * FROM listings WHERE hypothesis_id = ? ORDER BY id", (hyp_id,)).fetchall()
+
     def latest_features(self, niche_id: int) -> sqlite3.Row | None:
         return self.conn.execute(
             "SELECT * FROM niche_features WHERE niche_id = ? ORDER BY ts DESC, id DESC LIMIT 1",
@@ -121,13 +171,17 @@ class Repo:
 
     def add_hypothesis(self, niche_id: int, persona_id: int | None, event_id: int | None, product_type: str,
                        theme: str, price: float, cost_estimate: float, personalized: bool,
-                       score_id: int | None, status: str) -> int:
+                       score_id: int | None, status: str, parent_id: int | None = None,
+                       bulk_tier: str | None = None) -> int:
         return self.conn.execute(
             "INSERT INTO hypotheses(niche_id, persona_id, event_id, product_type, theme, art_style_id, price, "
-            "cost_estimate, personalized, score_id, status, created_at) "
-            "VALUES (?, ?, ?, ?, ?, 'procedural', ?, ?, ?, ?, ?, ?)",
+            "cost_estimate, personalized, score_id, status, created_at, parent_id, bulk_tier) "
+            "VALUES (?, ?, ?, ?, ?, 'procedural', ?, ?, ?, ?, ?, ?, ?, ?)",
             (niche_id, persona_id, event_id, product_type, theme, price, cost_estimate, int(personalized),
-             score_id, status, utcnow())).lastrowid
+             score_id, status, utcnow(), parent_id, bulk_tier)).lastrowid
+
+    def children_of(self, hyp_id: int) -> list[sqlite3.Row]:
+        return self.conn.execute("SELECT * FROM hypotheses WHERE parent_id = ? ORDER BY id", (hyp_id,)).fetchall()
 
     def get_hypothesis(self, hyp_id: int) -> sqlite3.Row | None:
         return self.conn.execute("SELECT * FROM hypotheses WHERE id = ?", (hyp_id,)).fetchone()
@@ -280,7 +334,7 @@ class Repo:
         return self.conn.execute(sql).fetchall()
 
     def set_fulfillment(self, fid: int, **fields) -> None:
-        allowed = {"status", "compliance_status", "output_asset_id"}
+        allowed = {"status", "compliance_status", "output_asset_id", "personalization", "names_count"}
         if set(fields) - allowed:
             raise ValueError(f"not settable: {set(fields) - allowed}")
         cols = ", ".join(f"{k} = ?" for k in fields)

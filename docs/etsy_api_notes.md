@@ -29,6 +29,11 @@ and developers.etsy.com (authentication + rate-limit pages). Re-check when anyth
 | Rate limits | per-key QPS + QPD (sliding 24 h); headers x-limit-per-second, x-remaining-this-second, x-limit-per-day, x-remaining-today; 429 + `retry-after` | rate-limits page |
 | Taxonomy | `GET /v3/application/seller-taxonomy/nodes` (api key only) | spec |
 
+| Market search | `GET /v3/application/listings/active?keywords=` (api key only) → `count` + listings (price Money {amount, divisor}, num_favorers, is_personalizable, tags, original_creation_timestamp) | spec |
+| Reviews | `GET /v3/application/listings/{id}/reviews` → rating, review text (no reviewer identity) | spec |
+| Batch listings | `GET /v3/application/listings/batch?listing_ids=1&listing_ids=2` (OpenAPI default array style) | spec |
+| **No views** | ShopListing has no views field: our views come from your Etsy Stats | spec |
+
 ## NOT verified (enforced conservatively or needs you)
 
 - Title ≤ 140 chars, ≤ 13 tags, tag ≤ 20 chars: Etsy listing-editor limits, not in the API spec.
@@ -37,4 +42,7 @@ and developers.etsy.com (authentication + rate-limit pages). Re-check when anyth
 - **AI / "made by" disclosure wording**: etsy.com/legal/creativity blocks automated readers.
   `config/listing.yaml` → `disclosure` must be read and confirmed by you (`disclosure_confirmed: true`)
   before anything publishes.
+- **Etsy API Terms of Use** (etsy.com/legal/api) blocks automated readers. Market research
+  (`mm research`) stays off until you read them and set `sources.etsy_api.enabled` + `tos_confirmed`.
+- Max ids per batch call: we send 100 at a time.
 - Whether a `download` listing needs a shipping/processing profile: unknown; the API error will say.

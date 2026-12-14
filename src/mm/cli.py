@@ -4,7 +4,8 @@ Contract:
     main(argv) -> exit code. Every command runs inside a logged run (run_id
     in logs/ and, once the DB exists, in the runs table).
 
-Commands: init, doctor, backup, restore (M0); ingest, niches, calendar (M1); check, flags, override (M2); score, plan (M3); propose, build, hypotheses (M4); list, approve, publish, etsy, orders (M5).
+Commands: init, doctor, backup, restore (M0); ingest, niches, calendar (M1); check, flags, override (M2); score, plan (M3); propose, build, hypotheses (M4); list, approve, publish, etsy, orders (M5);
+research, intel, gaps, outcomes, fanout (M6).
 
 Failure modes:
     Known errors (config, migration, backup) print one clear line and exit 1;
@@ -24,7 +25,7 @@ from . import __version__, backup, config, doctor
 from .calendar import events as cal
 from .compliance import gate as cg
 from .compliance.ocr import get_engine
-from . import cli_publish
+from . import cli_intel, cli_publish
 from .production import build as prod
 from .scoring import allocator as alloc
 from .scoring import run as scoring_run
@@ -286,7 +287,8 @@ def cmd_propose(root: Path, args, log) -> int:
     cfg = config.load(root)
     repo = _open_db(root, cfg)
     try:
-        p = prod.propose(repo, cfg, root, args.niche_id, args.product, args.theme, args.price, args.reason)
+        p = prod.propose(repo, cfg, root, args.niche_id, args.product, args.theme, args.price, args.reason,
+                         bulk_tier=args.bulk)
     except prod.ProposalRefused as e:
         print(f"refused: {e}", file=sys.stderr)
         return 1
@@ -344,7 +346,7 @@ def cmd_hypotheses(root: Path, args, log) -> int:
     return 0
 
 
-COMMANDS = {**cli_publish.COMMANDS, "propose": cmd_propose, "build": cmd_build, "hypotheses": cmd_hypotheses, "score": cmd_score, "plan": cmd_plan, "check": cmd_check, "flags": cmd_flags, "override": cmd_override,
+COMMANDS = {**cli_publish.COMMANDS, **cli_intel.COMMANDS, "propose": cmd_propose, "build": cmd_build, "hypotheses": cmd_hypotheses, "score": cmd_score, "plan": cmd_plan, "check": cmd_check, "flags": cmd_flags, "override": cmd_override,
             "init": cmd_init, "doctor": cmd_doctor, "backup": cmd_backup, "restore": cmd_restore,
             "ingest": cmd_ingest, "niches": cmd_niches, "calendar": cmd_calendar}
 
@@ -381,11 +383,13 @@ def build_parser() -> argparse.ArgumentParser:
     pr.add_argument("--theme", required=True, help="a file in config/themes/ (e.g. valentines)")
     pr.add_argument("--price", type=float)
     pr.add_argument("--reason", help="required if the niche is unscored or below threshold; recorded")
+    pr.add_argument("--bulk", help="personalized cards pack size: grade | school (see config/listing.yaml)")
     bu = sub.add_parser("build", help="build a hypothesis's files, then QA + compliance them")
     bu.add_argument("hypothesis_id", type=int)
     bu.add_argument("--names", help="text file, one name per line, for personalized cards")
     sub.add_parser("hypotheses", help="list hypotheses and their status")
     cli_publish.add_parsers(sub)
+    cli_intel.add_parsers(sub)
     k = sub.add_parser("check", help="run the compliance gate on text, a file of lines, or images")
     k.add_argument("text", nargs="*", default=[])
     k.add_argument("--file", help="check each line of a text file separately")

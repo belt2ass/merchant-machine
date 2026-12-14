@@ -98,7 +98,7 @@ def _titlecase(s: str) -> str:
 
 
 def write(lcfg: dict, product_type: str, theme_key: str, seed_term: str, features: dict | None,
-          price: float, personalized: bool = False) -> Draft:
+          price: float, personalized: bool = False, tier: dict | None = None) -> Draft:
     if product_type == "kdp_activity":
         raise WriterError("KDP books are uploaded on kdp.amazon.com by hand (see the CHECKLIST.md in the build)")
     prod = lcfg["products"].get(product_type)
@@ -110,13 +110,20 @@ def write(lcfg: dict, product_type: str, theme_key: str, seed_term: str, feature
     holiday, day = th["holiday"], th.get("day", th["holiday"])
     fill = lambda s: s.replace("{holiday}", holiday).replace("{day}", day)  # noqa: E731
     parts = [_titlecase(seed_term)] + [fill(p) for p in prod["title"]]
+    personalized = personalized or tier is not None
     if personalized:
         parts.insert(1, "Personalized with Names")
+    if tier:
+        parts.insert(2, f"{tier['label']} for up to {tier['max_names']} Kids")
     title = build_title(parts)
-    tag_cands = [seed_term, *seed_phrases(seed_term)] + (["personalized"] if personalized else []) + th.get("tags", []) + prod["tags"]
+    tag_cands = [seed_term, *seed_phrases(seed_term)] + (["personalized"] if personalized else []) + \
+        (["bulk class cards", tier["label"].lower()] if tier else []) + th.get("tags", []) + prod["tags"]
     tags = build_tags(tag_cands)
     pz = lcfg["personalization"]
     names_note = (pz["names_note"].replace("{turnaround}", str(pz["turnaround_days"])) if personalized else "")
+    if tier:
+        names_note += (f"• {tier['label'].upper()}: up to {tier['max_names']} names. Long list? Type LIST in the "
+                       f"personalization box and send it to us in Etsy Messages after you order.\n")
     desc = fill(prod["description"]).replace("{names_note}", names_note)
     desc = desc.rstrip() + "\n" + lcfg["footer"].replace("{disclosure}", lcfg["disclosure"].strip())
     warnings = []

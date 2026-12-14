@@ -94,8 +94,8 @@ def pull(repo: Repo, cfg: Config, root: Path, client: EtsyClient, now: datetime 
                 names = parse_names(text or "", pz["max_names"])
                 due = add_business_days(created, int(pz["turnaround_days"]))
                 fid = repo.add_fulfillment(l["id"], f"{r['receipt_id']}:{tx['transaction_id']}",
-                                           created.strftime("%Y-%m-%dT%H:%M:%SZ"), text, len(names),
-                                           due.strftime("%Y-%m-%dT%H:%M:%SZ"), "etsy_manual_send")
+                                           created.isoformat(timespec="seconds"), text, len(names),
+                                           due.isoformat(timespec="seconds"), "etsy_manual_send")
                 if fid:
                     rep.queued.append(fid)
         repo.commit()
@@ -115,14 +115,21 @@ def render(repo: Repo, cfg: Config, root: Path, fid: int, gate: cg.Gate) -> tupl
         repo.set_fulfillment(fid, status="needs_review")
         repo.conn.commit()
         return "needs_review", None, ["no personalization text on the order: message the buyer"]
-    pz = load_listing_cfg(root)["personalization"]
-    names = parse_names(f["personalization"], pz["max_names"])
+    lcfg = load_listing_cfg(root)
+    pz = lcfg["personalization"]
     l = repo.get_listing(f["listing_id"])
     h = repo.get_hypothesis(l["hypothesis_id"])
+    max_names = lcfg["bulk"]["tiers"][h["bulk_tier"]]["max_names"] if h["bulk_tier"] else pz["max_names"]
+    if f["personalization"].strip().upper() == "LIST":
+        repo.set_fulfillment(fid, status="needs_review")
+        repo.conn.commit()
+        return "needs_review", None, [f"buyer will send the list in Etsy Messages: save it to a file, then "
+                                      f"mm orders names {fid} --file list.txt"]
+    names = parse_names(f["personalization"], max_names)
     check = gate.evaluate(names)
     notes = []
-    if len(parse_names(f["personalization"], 10_000)) > pz["max_names"]:
-        notes.append(f"buyer sent more than {pz['max_names']} names: only the first {pz['max_names']} are printed")
+    if len(parse_names(f["personalization"], 10_000)) > max_names:
+        notes.append(f"buyer sent more than {max_names} names: only the first {max_names} are printed")
     if check.blocked:
         repo.begin()
         cg.record(repo, h["id"], check)
@@ -143,6 +150,21 @@ def render(repo: Repo, cfg: Config, root: Path, fid: int, gate: cg.Gate) -> tupl
     repo.set_fulfillment(fid, status=status, compliance_status="clear", output_asset_id=aid)
     repo.commit()
     return status, pdf, notes
+
+
+def set_names(repo: Repo, fid: int, text: str) -> int:
+    """Use a name list the buyer sent by message (replaces the order's text; the old text is kept in decisions)."""
+    f = repo.get_fulfillment(fid)
+    if f is None:
+        raise OrderError(f"no order #{fid}")
+    if f["status"] in ("sent", "delivered"):
+        raise OrderError(f"order #{fid} was already sent")
+    n = len(parse_names(text, 10_000))
+    if not n:
+        raise OrderError("that file has no names")
+    repo.set_fulfillment(fid, personalization=text, names_count=n, status="new", compliance_status="unchecked")
+    repo.conn.commit()
+    return n
 
 
 def approve(repo: Repo, cfg: Config, fid: int, reason: str) -> None:

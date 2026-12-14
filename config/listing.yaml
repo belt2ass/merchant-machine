@@ -90,6 +90,13 @@ footer: |
 
   {disclosure}
 
+# Bulk packs: the same personalized cards for a whole grade or school (a teacher, PTA or
+# principal buys once). Each tier is its own listing with its own price and name limit.
+bulk:
+  tiers:
+    grade:  {label: "Whole Grade Pack", max_names: 120, price: 12.99}
+    school: {label: "Whole School Pack", max_names: 400, price: 29.99}
+
 personalization:
   question: "Names for your cards"
   instructions: "One name per line, up to 32 names. Please check spelling: we print exactly what you type."

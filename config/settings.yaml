@@ -34,7 +34,8 @@ learning:
 
 sources:                   # every source ships disabled until its ToS is confirmed
   csv_import: {enabled: true,  max_age_days: 30}
-  etsy_api:   {enabled: false, max_age_days: 7}
+  etsy_api:   {enabled: false, tos_confirmed: false, max_age_days: 7, sample_size: 25, pause_seconds: 0.5}
+  # etsy_api: read etsy.com/legal/api yourself; set both flags true only if market research is allowed
   trends:     {enabled: false, max_age_days: 14}
 
 autonomy:                  # see PLAN.md 8b; everything starts supervised
@@ -51,3 +52,8 @@ etsy:
   # Etsy requires https://. Nothing needs to run there: you copy the address back into  mm etsy connect.
   redirect_uri: "https://localhost/mm-callback"
   token_url: "https://openapi.etsy.com/v3/public/oauth/token"   # spec value; docs page says api.etsy.com
+
+outcomes:
+  winner_min_orders: 3      # a listing with this many orders is a winner (fan-out allowed without a reason)
+  min_age_days: 21          # no judgment before this; Etsy needs time to index and test a listing
+  no_traction_views: 200    # this many views and zero orders = no traction (flagged, never auto-killed)

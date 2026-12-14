@@ -26,6 +26,7 @@ where = ["src"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"
+pythonpath = ["tests"]   # lets test modules share fakes (e.g. the fake Etsy server)
 
 [tool.coverage.run]
 source = ["mm"]

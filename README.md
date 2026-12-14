@@ -47,6 +47,17 @@ the business's memory.
 | `mm etsy connect` / `status` / `taxonomy "cards"` | Link your Etsy shop (once), check it, find category ids |
 | `mm orders pull` → `render ID` → `approve ID` → `sent ID` | Personalized orders: fetch, print the names, you check, you send |
 
+| `mm research [NICHE_ID ...] [--reviews 5]` | Etsy market data: competition, prices, what top listings have in common (off until you confirm Etsy's API terms) |
+| `mm intel NICHE_ID` | The research in plain words: price, formats, angles, how old the winners are, what buyers complain about |
+| `mm gaps NICHE_ID --file reviews.txt` | Find complaints in competitor reviews you pasted (one per line); works with no API at all |
+| `mm outcomes` / `pull` / `import FILE` / `add LISTING --views N` | How each live listing is doing. Etsy's API has no views: add them from Shop Stats (`templates/outcomes_template.csv`) |
+| `mm fanout HYP_ID [--create]` | A winner (3+ orders) becomes every other product + grade/school packs. Built only; each listing still needs your OK |
+| `mm propose ... --bulk grade` | Personalized cards for a whole grade (120 names, $12.99) or school (400, $29.99) |
+
+Competitor research learns *patterns* ("60% of winners are personalized, median $4.99"), never anyone's titles,
+tags or images, and the code that makes products can't read it (a test enforces that). Scoring now combines the
+newest value of each number across sources, so your eRank demand + Etsy's competition score together.
+
 ### Before the first `mm publish --live`
 1. Etsy approves your API app (etsy.com/developers). Put the **keystring** and **shared secret** in `.env`
    as `ETSY_API_KEY` and `ETSY_SHARED_SECRET`.
@@ -75,6 +86,7 @@ Themes live in `config/themes/` (valentines, st_patricks, easter, nurses_week). 
 - [x] M3: scoring + weekly allocator
 - [x] M4: digital downloads + KDP books + QA
 - [x] M5: listing writer + Etsy publishing + personalized-order queue (Printify waits for physical products)
-- [ ] M6–M12: see PLAN.md
+- [x] M6: Etsy market research + patterns + review gaps + outcomes + fan-out + bulk packs
+- [ ] M7–M12: see PLAN.md
 
 `handmade/` holds the first products, made before the machine existed.
