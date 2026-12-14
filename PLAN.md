@@ -757,3 +757,51 @@ The machine needs weeks to build; the calendar won't wait. In parallel:
 - Event dates for 2027 (dispatcher week, Teacher Appreciation Week) against
   official sources before building listings around them.
 - Each image provider's commercial-use license.
+
+---
+
+## 11. Multi-platform rollout (Amazon, Walmart, and the rest)
+
+Every platform is one `Publisher` adapter (section 3), so adding a platform
+never touches the core. The order is set by **who will accept a brand-new
+seller** and **what each platform allows us to sell**, not by preference.
+
+| Platform | What we sell there | Official API? | New-seller reality | When |
+|---|---|---|---|---|
+| **Etsy** | Digital downloads + POD via Printify | Yes (Open API v3) | Accepts anyone | Now |
+| **Amazon KDP** | Print activity books, puzzle books, logbooks, journals | **No**: machine builds the package, you click upload | Accepts anyone, free | Now (M9 moved up: see below) |
+| **Amazon Merch on Demand** | Shirts, hoodies, mugs, phone cases | **No**: package + click upload | Invite/waitlist: **apply now** | When accepted |
+| **Amazon Seller Central** | POD products via a POD partner integration | Yes (SP-API) | Open, but $39.99/mo Pro plan + ID verification | After Etsy shows winners |
+| **Walmart Marketplace** | POD products via a POD partner integration | Yes (Walmart Marketplace API) | Application; often wants prior marketplace sales history | After 2–3 months of Etsy/Amazon sales |
+| **eBay** | POD via Printify integration | Yes | Accepts anyone | With Etsy POD |
+| **TikTok Shop** | POD via Printify integration | Yes | Application | After winners exist |
+| **Redbubble / TeePublic / Zazzle** | Same designs, zero extra work | Mostly no: bulk upload packages | Accept anyone | Fan-out from winners |
+| **Shopify (own store)** | Committed personas, email list | Yes | Yours | M8+ |
+| **Pinterest** | Traffic, not sales | Yes (v5) | Accepts anyone | M8 |
+
+**Key constraints:**
+- **Digital downloads only sell on Etsy** (and own store). Amazon and Walmart
+  don't sell printables. For Amazon, the same content becomes **KDP print
+  books** (e.g. the Valentine word searches + bingo become a printed activity
+  book).
+- **Walmart and Amazon Seller Central reward sales history.** Applying with an
+  Etsy track record (orders, ratings) materially improves acceptance odds.
+  This is a reason to start Etsy now, not a reason to skip Walmart.
+- **Cross-platform inventory sync:** POD and digital have no inventory, but
+  prices and listing status must stay consistent. One hypothesis maps to N
+  listings (one per platform); outcomes are tracked per platform so the
+  learning loop knows *where* each design sells.
+- **Verify before building each adapter:** which POD partner (Printify,
+  Printful, others) currently integrates with Amazon and Walmart, the current
+  seller fees, and each platform's rules on AI-generated designs.
+
+**Revised milestone additions:**
+- **M4b (with M4):** KDP package builder for activity/puzzle books (moved up
+  from M9), because KDP accepts new sellers today and is our Amazon entry.
+- **M6b:** eBay + Redbubble/TeePublic/Zazzle fan-out packages.
+- **M10:** Amazon Seller Central adapter (SP-API) + Merch packages.
+- **M11:** Walmart Marketplace adapter.
+- **M12:** TikTok Shop adapter.
+
+**Apply now (you, ~10 min each, free):** Amazon Merch on Demand waitlist,
+Amazon KDP account. Walmart after we have sales history.
