@@ -1,0 +1,4 @@
+#!/bin/sh
+# Merchant Machine secrets check. Installed by `mm doctor --install-hooks`.
+ROOT="$(git rev-parse --show-toplevel)"
+PYTHONPATH="$ROOT/src${PYTHONPATH:+:$PYTHONPATH}" exec python3 -m mm.secrets_check

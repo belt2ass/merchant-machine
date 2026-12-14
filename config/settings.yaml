@@ -1,0 +1,44 @@
+# Merchant Machine settings. Edit freely; `mm doctor` validates this file.
+
+paths:
+  db: data/mm.db
+  logs: logs
+  out: out
+  cache: cache
+  # Put this in a folder that syncs off your computer (iCloud Drive, Google
+  # Drive, Dropbox). Relative paths are relative to the repo root.
+  backup_dir: backups
+
+backup:
+  max_age_days: 7          # doctor warns when the newest backup is older
+  keep: 30                 # newest N backups kept; older ones are removed
+
+cost:
+  monthly_ceiling_usd: 50  # all paid calls refuse once this month's spend hits it
+
+privacy:
+  retention_days: 60       # customer personalization text purged after this
+
+publishing:
+  caps_per_day:            # hard caps, per platform
+    etsy: 15
+    kdp: 3
+    printify: 15
+    pinterest: 25
+
+learning:
+  measurement_window_days: 28
+  min_matured_for_refit: 30
+  min_outcomes_for_revenue_target: 50
+  shrinkage: 0.3           # fraction of the way weights move toward a new fit
+
+sources:                   # every source ships disabled until its ToS is confirmed
+  csv_import: {enabled: true,  max_age_days: 30}
+  etsy_api:   {enabled: false, max_age_days: 7}
+  trends:     {enabled: false, max_age_days: 14}
+
+autonomy:                  # see PLAN.md 8b; everything starts supervised
+  graduation_weeks: 4
+  graduation_min_approvals: 25
+  graduation_min_unchanged_rate: 0.95
+  tier2_spotcheck_rate: 0.10

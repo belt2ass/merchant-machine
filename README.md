@@ -1,0 +1,44 @@
+# Merchant Machine
+
+Local-first engine that runs a portfolio of print-on-demand and digital-product
+storefronts (Etsy, Amazon KDP/Merch, Walmart, and more), learns which niches
+win, and spends effort on the winners. See `PLAN.md` for the full design and
+`merchant_machine_prompt.md` for the build brief.
+
+## Setup (on your own computer)
+
+```bash
+git clone https://github.com/belt2ass/merchant-machine
+cd merchant-machine
+pip install -e ".[dev]"
+mm init      # creates folders + database, installs the secrets guard
+mm doctor    # health check
+```
+
+Then copy `.env.example` to `.env` and add API keys as you get them. Never
+commit `.env`; the pre-commit hook blocks it.
+
+Set `paths.backup_dir` in `config/settings.yaml` to a synced folder (iCloud
+Drive, Google Drive, Dropbox) and run `mm backup` weekly. The database *is*
+the business's memory.
+
+## Commands (so far)
+
+| Command | What it does |
+|---|---|
+| `mm init` | Create folders, apply database migrations, install git hook |
+| `mm doctor` | Check everything is healthy |
+| `mm backup` | Snapshot the database (customer text purged) |
+| `mm restore FILE` | Restore a snapshot |
+
+## Status
+
+- [x] M0: skeleton, config, database, logging, secrets guard, backups, doctor
+- [ ] M1: CSV ingest + seasonal calendar
+- [ ] M2: compliance gate
+- [ ] M3: scoring + weekly allocator
+- [ ] M4: digital downloads + KDP books + QA
+- [ ] M5: listing writer + Etsy/Printify publishing + fulfillment queue
+- [ ] M6–M12: see PLAN.md
+
+`handmade/` holds the first products, made before the machine existed.

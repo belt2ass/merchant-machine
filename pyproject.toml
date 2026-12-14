@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "merchant-machine"
+version = "0.0.1"
+description = "Local-first portfolio engine for print-on-demand and digital storefronts"
+requires-python = ">=3.11"
+dependencies = [
+  "PyYAML>=6.0",   # hand-editable config (alternative: JSON, but no comments)
+  "Pillow>=10.0",  # images + PDF assembly + QA (used from M4)
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "pytest-cov>=5"]
+
+[project.scripts]
+mm = "mm.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.coverage.run]
+source = ["mm"]
+branch = true

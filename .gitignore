@@ -6,3 +6,6 @@ cache/
 __pycache__/
 *.pyc
 merchant_machine_starter.zip
+backups/
+.coverage
+*.egg-info/
