@@ -12,6 +12,7 @@ Failure modes:
 """
 from __future__ import annotations
 
+import json
 import sqlite3
 from datetime import datetime, timezone
 
@@ -53,6 +54,78 @@ class Repo:
 
     def row_counts(self) -> dict[str, int]:
         return {t: self.conn.execute(f'SELECT COUNT(*) FROM "{t}"').fetchone()[0] for t in self.table_names()}
+
+    # --- personas & niches --------------------------------------------------
+    def upsert_persona(self, name: str) -> int:
+        key = " ".join(name.lower().split())
+        row = self.conn.execute("SELECT id FROM personas WHERE name = ?", (key,)).fetchone()
+        if row:
+            return row[0]
+        return self.conn.execute("INSERT INTO personas(name) VALUES (?)", (key,)).lastrowid
+
+    def upsert_niche(self, seed_term: str, persona_id: int | None, source: str) -> tuple[int, bool]:
+        """Returns (niche_id, created). Matching is case-insensitive per persona."""
+        row = self.conn.execute(
+            "SELECT id FROM niches WHERE lower(seed_term) = lower(?) AND IFNULL(persona_id, 0) = IFNULL(?, 0)",
+            (seed_term, persona_id)).fetchone()
+        if row:
+            return row[0], False
+        nid = self.conn.execute(
+            "INSERT INTO niches(persona_id, seed_term, source, first_seen) VALUES (?, ?, ?, ?)",
+            (persona_id, seed_term, source, utcnow())).lastrowid
+        return nid, True
+
+    def add_niche_features(self, niche_id: int, ts: str, source: str, features: dict, raw: dict) -> int:
+        cols = ["niche_id", "ts", "source", *features.keys(), "raw_json"]
+        vals = [niche_id, ts, source, *features.values(), json.dumps(raw, default=str)]
+        sql = f"INSERT INTO niche_features({', '.join(cols)}) VALUES ({', '.join('?' * len(cols))})"
+        return self.conn.execute(sql, vals).lastrowid
+
+    def latest_features(self, niche_id: int) -> sqlite3.Row | None:
+        return self.conn.execute(
+            "SELECT * FROM niche_features WHERE niche_id = ? ORDER BY ts DESC, id DESC LIMIT 1",
+            (niche_id,)).fetchone()
+
+    def niches_with_latest_features(self) -> list[sqlite3.Row]:
+        return self.conn.execute(
+            "SELECT n.id, n.seed_term, p.name AS persona, f.ts, f.source, f.demand_proxy, f.listing_count, "
+            "f.median_price FROM niches n LEFT JOIN personas p ON p.id = n.persona_id "
+            "LEFT JOIN niche_features f ON f.id = (SELECT id FROM niche_features WHERE niche_id = n.id "
+            "ORDER BY ts DESC, id DESC LIMIT 1) WHERE n.status != 'killed' ORDER BY n.id").fetchall()
+
+    # --- fetch log -------------------------------------------------------------
+    def log_fetch(self, run_id: str | None, source: str, request_key: str, status: str,
+                  detail: str | None = None) -> None:
+        self.conn.execute("INSERT INTO fetch_log(run_id, source, request_key, fetched_at, status, detail) "
+                          "VALUES (?, ?, ?, ?, ?, ?)", (run_id, source, request_key, utcnow(), status, detail))
+
+    def fetch_seen(self, request_key: str) -> sqlite3.Row | None:
+        return self.conn.execute("SELECT * FROM fetch_log WHERE request_key = ? AND status = 'ok' "
+                                 "ORDER BY id DESC LIMIT 1", (request_key,)).fetchone()
+
+    # --- events ----------------------------------------------------------------
+    def upsert_event(self, name: str, date_rule: str, category: str, onset_days: int,
+                     lead_days: int, source: str) -> None:
+        self.conn.execute(
+            "INSERT INTO events(name, date_rule, category, demand_onset_offset_days, lead_days, source) "
+            "VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(name) DO UPDATE SET date_rule = excluded.date_rule, "
+            "category = excluded.category, demand_onset_offset_days = excluded.demand_onset_offset_days, "
+            "lead_days = excluded.lead_days, source = excluded.source",
+            (name, date_rule, category, onset_days, lead_days, source))
+
+    def event_names(self) -> list[str]:
+        return [r[0] for r in self.conn.execute("SELECT name FROM events ORDER BY name")]
+
+    # --- transactions ----------------------------------------------------------
+    def begin(self) -> None:
+        self.conn.execute("BEGIN")
+
+    def commit(self) -> None:
+        self.conn.execute("COMMIT")
+
+    def rollback(self) -> None:
+        if self.conn.in_transaction:
+            self.conn.execute("ROLLBACK")
 
     # --- privacy -----------------------------------------------------------
     def purge_personalization(self) -> int:

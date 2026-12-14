@@ -30,11 +30,14 @@ the business's memory.
 | `mm doctor` | Check everything is healthy |
 | `mm backup` | Snapshot the database (customer text purged) |
 | `mm restore FILE` | Restore a snapshot |
+| `mm ingest FILE.csv` | Import keyword/market data (eRank, Everbee, Helium 10, or `templates/niches_template.csv`) |
+| `mm niches` | List niches and their latest data |
+| `mm calendar` | Events whose listing windows are open or opening soon (`--all` for every event) |
 
 ## Status
 
 - [x] M0: skeleton, config, database, logging, secrets guard, backups, doctor
-- [ ] M1: CSV ingest + seasonal calendar
+- [x] M1: CSV ingest + seasonal calendar
 - [ ] M2: compliance gate
 - [ ] M3: scoring + weekly allocator
 - [ ] M4: digital downloads + KDP books + QA

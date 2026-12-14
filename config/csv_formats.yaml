@@ -1,0 +1,55 @@
+# How `mm ingest` reads CSV exports. Each format maps OUR field names to the
+# column headers a tool uses. Matching ignores case, spaces, and punctuation.
+#
+# A file is matched to the format whose `detect` headers are all present.
+# If no format matches, `mm ingest` stops and prints the file's headers so
+# you can add a mapping here (or pass --format generic after renaming).
+#
+# IMPORTANT: the eRank / Everbee / Helium 10 mappings below are BEST GUESSES
+# (marked verified: false). Their exports change over time. The first time you
+# import a real export, `mm ingest` shows which columns it used; confirm them
+# and set verified: true.
+
+formats:
+  generic:
+    verified: true
+    detect: [seed_term]
+    columns:
+      seed_term: [seed_term, keyword, term, search_term]
+      persona: [persona]
+      demand_proxy: [demand_proxy, searches, search_volume, demand]
+      listing_count: [listing_count, competition, listings, results]
+      median_price: [median_price, avg_price, average_price, price]
+      median_review_count: [median_review_count, median_reviews]
+      top10_review_share: [top10_review_share]
+      review_velocity: [review_velocity]
+      trend_slope: [trend_slope, trend]
+      est_monthly_revenue: [est_monthly_revenue, monthly_revenue, revenue]
+
+  erank_keyword_tool:
+    verified: false
+    detect: [keyword, competition]
+    columns:
+      seed_term: [keyword]
+      demand_proxy: [searches, avg_searches, etsy_searches]
+      listing_count: [competition]
+      trend_slope: [trend]
+
+  everbee_product_research:
+    verified: false
+    detect: [title, monthly_sales]
+    columns:
+      seed_term: [title, keyword]
+      median_price: [price]
+      est_monthly_revenue: [monthly_revenue, mo_revenue]
+      review_velocity: [monthly_sales, mo_sales]
+      median_review_count: [reviews, total_reviews]
+
+  helium10_cerebro:
+    verified: false
+    detect: [keyword_phrase, search_volume]
+    columns:
+      seed_term: [keyword_phrase]
+      demand_proxy: [search_volume]
+      listing_count: [competing_products]
+      trend_slope: [search_volume_trend]

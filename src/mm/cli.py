@@ -4,7 +4,7 @@ Contract:
     main(argv) -> exit code. Every command runs inside a logged run (run_id
     in logs/ and, once the DB exists, in the runs table).
 
-Commands (M0): init, doctor, backup, restore.
+Commands: init, doctor, backup, restore (M0); ingest, niches, calendar (M1).
 
 Failure modes:
     Known errors (config, migration, backup) print one clear line and exit 1;
@@ -16,8 +16,15 @@ import argparse
 import sys
 from pathlib import Path
 
+from datetime import date, datetime, timezone
+
+import yaml
+
 from . import __version__, backup, config, doctor
+from .calendar import events as cal
 from .db import migrate as dbm
+from .sensing import ingest as ing
+from .sensing.base import SourceError
 from .db.repo import Repo
 from .log import start_run
 
@@ -59,7 +66,100 @@ def cmd_restore(root: Path, args, log) -> int:
     return 0
 
 
-COMMANDS = {"init": cmd_init, "doctor": cmd_doctor, "backup": cmd_backup, "restore": cmd_restore}
+def _open_db(root: Path, cfg) -> Repo:
+    db = cfg.path("db")
+    if not db.exists():
+        raise config.ConfigError("no database yet: run  mm init")
+    conn = dbm.connect(db)
+    if dbm.pending(conn, root / "migrations"):
+        conn.close()
+        raise config.ConfigError("database needs migrating: run  mm init")
+    return Repo(conn)
+
+
+def cmd_ingest(root: Path, args, log) -> int:
+    cfg = config.load(root)
+    formats = yaml.safe_load((root / "config" / "csv_formats.yaml").read_text())["formats"]
+    as_of = (datetime.strptime(args.as_of, "%Y-%m-%d").replace(tzinfo=timezone.utc)
+             if args.as_of else None)
+    repo = _open_db(root, cfg)
+    rc = 0
+    try:
+        for f in args.files:
+            try:
+                res = ing.ingest_file(repo, Path(f), formats, log.run_id, args.format, as_of, args.force)
+            except SourceError as e:
+                print(f"✗ {Path(f).name}: {e}", file=sys.stderr)
+                log.error("ingest_failed", file=str(f), error=str(e))
+                rc = 1
+                continue
+            r = res.report
+            print(f"✓ {Path(f).name}  [format: {r.format}]")
+            print(f"    rows read {r.rows_read} · imported {res.features_added} · "
+                  f"new niches {res.niches_created} · skipped {len(r.skipped)}")
+            print("    columns used: " + ", ".join(f"{k}←'{v}'" for k, v in r.columns_used.items()))
+            if r.unverified_format:
+                print("    ! this format mapping is unverified: check the columns above, then set "
+                      "verified: true in config/csv_formats.yaml")
+            for row, why in r.skipped[:10]:
+                print(f"    skipped row {row}: {why}")
+            if len(r.skipped) > 10:
+                print(f"    ... and {len(r.skipped) - 10} more skipped")
+            log.info("ingest_ok", file=str(f), format=r.format, imported=res.features_added,
+                     created=res.niches_created, skipped=len(r.skipped))
+    finally:
+        repo.conn.close()
+    return rc
+
+
+def cmd_niches(root: Path, args, log) -> int:
+    cfg = config.load(root)
+    repo = _open_db(root, cfg)
+    rows = repo.niches_with_latest_features()
+    repo.conn.close()
+    if not rows:
+        print("No niches yet. Import some:  mm ingest templates/niches_template.csv")
+        return 0
+    print(f"{'id':>4}  {'seed term':42s} {'persona':13s} {'demand':>8} {'listings':>9} {'price':>7}  as of")
+    for r in rows:
+        fmt = lambda v, p="": "-" if v is None else f"{p}{v:,.0f}" if p == "" else f"{p}{v:.2f}"
+        print(f"{r['id']:>4}  {r['seed_term'][:42]:42s} {(r['persona'] or '-')[:13]:13s} "
+              f"{fmt(r['demand_proxy']):>8} {fmt(r['listing_count']):>9} {fmt(r['median_price'], '$'):>7}  "
+              f"{(r['ts'] or '-')[:10]}")
+    return 0
+
+
+STATUS_LABEL = {"open": "LIST NOW", "late": "LATE", "upcoming": "soon", "underway": "underway"}
+
+
+def cmd_calendar(root: Path, args, log) -> int:
+    cfg = config.load(root)
+    events, defaults = cal.load_events(root / "config" / "events.yaml")
+    today = date.fromisoformat(args.today) if args.today else date.today()
+    ws = cal.windows(events, today, defaults["min_lead_days"])
+    shown = ws if args.all else cal.actionable(ws, args.days)
+    if cfg.path("db").exists():
+        repo = _open_db(root, cfg)
+        for e in events:
+            repo.upsert_event(e.name, e.rule, e.category, e.onset_days, e.lead_days, "config/events.yaml")
+        repo.conn.close()
+    print(f"Seasonal calendar · today {today} · "
+          f"{'all events' if args.all else f'actionable within {args.days} days'}\n")
+    print(f"  {'status':9s} {'event':38s} {'event date':23s} {'buyers start':12s}  listing window")
+    for w in shown:
+        when = f"{w.start}" + (f" → {w.end}" if w.end != w.start else "")
+        flag = " (verify date)" if w.event.verify else ""
+        extra = f"  opens in {w.days_until_open}d" if w.status == "upcoming" else ""
+        print(f"  {STATUS_LABEL[w.status]:9s} {w.event.name[:38]:38s} {when:23s} {str(w.onset):12s}  "
+              f"{w.window_open} → {w.window_close}{extra}{flag}")
+    if not shown:
+        print("  nothing actionable in this horizon")
+    print("\nLIST NOW = inside the window · LATE = past the ideal window but before the event")
+    return 0
+
+
+COMMANDS = {"init": cmd_init, "doctor": cmd_doctor, "backup": cmd_backup, "restore": cmd_restore,
+            "ingest": cmd_ingest, "niches": cmd_niches, "calendar": cmd_calendar}
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -72,6 +172,16 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("backup", help="write a compressed, privacy-purged DB snapshot")
     r = sub.add_parser("restore", help="restore a backup (DB must not exist)")
     r.add_argument("file")
+    i = sub.add_parser("ingest", help="import CSV exports into niches + niche_features")
+    i.add_argument("files", nargs="+")
+    i.add_argument("--format", help="force a format from config/csv_formats.yaml")
+    i.add_argument("--as-of", help="date the data was exported (YYYY-MM-DD); default now")
+    i.add_argument("--force", action="store_true", help="re-import an identical file")
+    sub.add_parser("niches", help="list niches with their latest data")
+    c = sub.add_parser("calendar", help="events whose listing windows are open or opening soon")
+    c.add_argument("--days", type=int, default=120, help="horizon for upcoming windows (default 120)")
+    c.add_argument("--today", help="pretend today is YYYY-MM-DD")
+    c.add_argument("--all", action="store_true", help="show every event")
     return p
 
 
@@ -105,7 +215,7 @@ def main(argv: list[str] | None = None) -> int:
         rc = COMMANDS[args.command](root, args, log)
         status = "ok" if rc == 0 else "failed"
         return rc
-    except (dbm.MigrationError, backup.BackupError, config.ConfigError) as e:
+    except (dbm.MigrationError, backup.BackupError, config.ConfigError, cal.RuleError) as e:
         log.error("command_failed", error=str(e))
         print(f"error: {e}", file=sys.stderr)
         return 1

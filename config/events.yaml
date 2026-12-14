@@ -1,0 +1,49 @@
+# Seasonal calendar. Merchant Machine schedules listings so they're live and
+# indexed BEFORE demand starts rising (the "onset").
+#
+# rule formats:
+#   fixed:MM-DD                one day every year
+#   fixed:MM-DD..MM-DD         a range (e.g. a week or a season)
+#   nth:N:DAY:MM               Nth weekday of a month (DAY = sun..sat)
+#   last:DAY:MM                last weekday of a month
+#   fullweek:N:MM              Nth full Sun–Sat week of a month (N or "last")
+#   fullweek:N:MM@DAY          one day inside that week
+#   easter                     Easter Sunday (Western)
+#
+# onset_days: how many days before the event buyers start searching.
+# lead_days:  how many days BEFORE the onset the listing window opens.
+# verify: true means the date rule comes from memory and should be checked
+#         against an official source before building products around it.
+
+defaults:
+  lead_days: 75
+  min_lead_days: 21     # closer than this to onset = "late" (too late to index)
+
+events:
+  # --- major holidays ---
+  - {name: "Valentine's Day",          rule: "fixed:02-14",        category: holiday,    onset_days: 30, personas: [teachers, everyone]}
+  - {name: "St. Patrick's Day",        rule: "fixed:03-17",        category: holiday,    onset_days: 25, personas: [teachers, everyone]}
+  - {name: "Easter",                   rule: "easter",             category: holiday,    onset_days: 35, personas: [teachers, everyone]}
+  - {name: "Mother's Day",             rule: "nth:2:sun:05",       category: holiday,    onset_days: 35, personas: [everyone]}
+  - {name: "Father's Day",             rule: "nth:3:sun:06",       category: holiday,    onset_days: 35, personas: [everyone]}
+  - {name: "Halloween",                rule: "fixed:10-31",        category: holiday,    onset_days: 45, personas: [teachers, everyone]}
+  - {name: "Thanksgiving",             rule: "nth:4:thu:11",       category: holiday,    onset_days: 30, personas: [teachers, everyone]}
+  - {name: "Christmas",                rule: "fixed:12-25",        category: holiday,    onset_days: 75, personas: [everyone]}
+
+  # --- seasons ---
+  - {name: "Graduation season",        rule: "fixed:05-01..06-15", category: season,     onset_days: 40, personas: [nurses, teachers, everyone]}
+  - {name: "End of school year",       rule: "fixed:05-20..06-10", category: season,     onset_days: 30, personas: [teachers]}
+  - {name: "Back to school",           rule: "fixed:08-01..09-05", category: season,     onset_days: 35, personas: [teachers]}
+
+  # --- profession & appreciation (our edge: most sellers ignore these) ---
+  - {name: "Public Safety Telecommunicators Week", rule: "fullweek:2:04",       category: profession, onset_days: 35, personas: [dispatchers], verify: true}
+  - {name: "Administrative Professionals Day",     rule: "fullweek:last:04@wed", category: profession, onset_days: 30, personas: [office], verify: true}
+  - {name: "Teacher Appreciation Week",            rule: "fullweek:1:05",       category: profession, onset_days: 35, personas: [teachers], verify: true}
+  - {name: "Nurses Week",                          rule: "fixed:05-06..05-12",  category: profession, onset_days: 35, personas: [nurses]}
+  - {name: "EMS Week",                             rule: "fullweek:3:05",       category: profession, onset_days: 30, personas: [ems], verify: true}
+  - {name: "Doctors' Day",                         rule: "fixed:03-30",         category: profession, onset_days: 25, personas: [medical], verify: true}
+  - {name: "Boss's Day",                           rule: "fixed:10-16",         category: profession, onset_days: 25, personas: [office], verify: true}
+  - {name: "Veterans Day",                         rule: "fixed:11-11",         category: holiday,    onset_days: 25, personas: [veterans]}
+
+  # --- fun / awareness ---
+  - {name: "National Dog Day",         rule: "fixed:08-26",        category: awareness,  onset_days: 20, personas: [pet owners], verify: true}
