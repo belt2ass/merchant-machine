@@ -1,0 +1,26 @@
+title: Valentine
+audience: kids
+border_motif: heart
+palette:
+  primary: [230, 57, 80]
+  secondary: [242, 92, 138]
+  accent: [255, 201, 74]
+  light: [255, 214, 227]
+cards:
+  - {line1: "You make my", line2: "heart smile!", motif: smiling_heart}
+  - {line1: "You're out of", line2: "this world!", motif: planet}
+  - {line1: "Friends like you", line2: "are so sweet!", motif: lollipop}
+  - {line1: "So glad we're", line2: "classmates!", motif: rainbow}
+words: [heart, love, hug, card, kind, pink, red, friend, valentine, cupid, candy, roses, sweet, friends,
+        caring, share, hearts, cookie, letter, smile, friendship, kindness, chocolate, classmate,
+        compliment, gratitude, sprinkles, envelope, cupcake, balloon, teacher, sparkle, admire, cheerful,
+        flowers, cards, ribbon, gift, party, happy]
+bingo_words: [heart, cupid, rose, candy, card, hug, kiss, smile, friend, cupcake, balloon, letter, star,
+              rainbow, cookie, bear, bow, gift, pink, red, kind, share, love, sweet, lollipop, sparkle,
+              teacher, class, party, flower]
+coloring:
+  - {motif: smiling_heart, caption: "You Make My Heart Smile"}
+  - {motif: planet, caption: "Out of This World"}
+  - {motif: lollipop, caption: "Sweet Friend"}
+  - {motif: rainbow, caption: "Happy Valentine's Day"}
+  - {motif: heart, caption: "Be Kind"}

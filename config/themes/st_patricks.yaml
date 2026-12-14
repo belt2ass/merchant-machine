@@ -1,0 +1,23 @@
+title: St. Patrick's Day
+audience: kids
+border_motif: shamrock
+palette:
+  primary: [40, 150, 80]
+  secondary: [120, 200, 110]
+  accent: [255, 201, 74]
+  light: [220, 245, 225]
+cards:
+  - {line1: "I'm so lucky", line2: "to know you!", motif: shamrock}
+  - {line1: "You're worth", line2: "your weight in gold!", motif: coin}
+  - {line1: "Somewhere over", line2: "the rainbow!", motif: rainbow}
+  - {line1: "You're a", line2: "lucky charm!", motif: shamrock}
+words: [shamrock, lucky, clover, green, gold, coins, rainbow, ireland, march, parade, irish, luck,
+        charm, fiddle, celtic, emerald, hills, pot, treasure, legend, music, dance, magic, spring,
+        festival, holiday, sparkle, wishes, kindness, friends, cheer, happy, hat, bow, ribbon]
+bingo_words: [shamrock, lucky, clover, green, gold, coin, rainbow, parade, march, irish, luck, charm,
+              hat, music, dance, magic, spring, wish, treasure, hills, emerald, cheer, friend, happy,
+              sparkle, star, bow, fiddle, legend, party]
+coloring:
+  - {motif: shamrock, caption: "Lucky Me"}
+  - {motif: coin, caption: "Pot of Gold"}
+  - {motif: rainbow, caption: "Over the Rainbow"}

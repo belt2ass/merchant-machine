@@ -1,0 +1,23 @@
+title: Easter
+audience: kids
+border_motif: egg
+palette:
+  primary: [155, 107, 211]
+  secondary: [242, 140, 170]
+  accent: [255, 214, 74]
+  light: [236, 226, 250]
+cards:
+  - {line1: "Have an", line2: "egg-cellent day!", motif: egg}
+  - {line1: "Hoppy", line2: "Easter, friend!", motif: chick}
+  - {line1: "You make", line2: "spring sunny!", motif: rainbow}
+  - {line1: "Some bunny", line2: "thinks you're great!", motif: heart}
+words: [easter, bunny, eggs, basket, spring, chick, flowers, tulips, garden, sunshine, hunt, candy,
+        jellybean, hop, carrots, lamb, grass, ribbon, color, rainbow, picnic, sunday, family, bloom,
+        daisy, butterfly, rain, puddle, nest, robin, pastel, treats, hidden, search, happy]
+bingo_words: [bunny, egg, basket, spring, chick, flower, tulip, garden, sun, hunt, candy, hop, carrot,
+              lamb, grass, ribbon, rainbow, picnic, family, bloom, daisy, butterfly, rain, nest, robin,
+              treat, hidden, search, happy, color]
+coloring:
+  - {motif: egg, caption: "Egg Hunt"}
+  - {motif: chick, caption: "Hello Spring"}
+  - {motif: rainbow, caption: "Happy Easter"}

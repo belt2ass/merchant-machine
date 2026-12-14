@@ -1,0 +1,23 @@
+title: Nurses Week
+audience: adults
+border_motif: heart
+palette:
+  primary: [40, 120, 180]
+  secondary: [242, 92, 138]
+  accent: [255, 201, 74]
+  light: [220, 236, 250]
+cards:
+  - {line1: "Thank you for", line2: "your big heart!", motif: stethoscope_heart}
+  - {line1: "Our unit runs", line2: "on your care!", motif: heart}
+  - {line1: "Happy", line2: "Nurses Week!", motif: stethoscope_heart}
+  - {line1: "You make", line2: "every shift better!", motif: smiling_heart}
+words: [nurse, caring, patient, shift, scrubs, charting, vitals, compassion, teamwork, triage, healing,
+        bedside, hospital, clinic, pulse, monitor, rounds, comfort, kindness, dedication, courage,
+        hydrate, coffee, handoff, badge, stethoscope, gratitude, heroes, nightshift, daylight, unit,
+        support, trust, smile, thanks]
+bingo_words: [nurse, caring, patient, shift, scrubs, charting, vitals, triage, healing, bedside, pulse,
+              monitor, rounds, comfort, kindness, courage, coffee, handoff, badge, gratitude, hero,
+              teamwork, unit, support, trust, smile, thanks, clinic, healing hands, break]
+coloring:
+  - {motif: stethoscope_heart, caption: "Thank You, Nurses"}
+  - {motif: heart, caption: "Care Is Our Calling"}

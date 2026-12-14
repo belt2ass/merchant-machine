@@ -42,3 +42,6 @@ autonomy:                  # see PLAN.md 8b; everything starts supervised
   graduation_min_approvals: 25
   graduation_min_unchanged_rate: 0.95
   tier2_spotcheck_rate: 0.10
+
+shop:
+  name: "Your Shop Name"   # printed on KDP covers and title pages: set to your real shop/pen name

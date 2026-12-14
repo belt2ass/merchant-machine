@@ -1,0 +1,27 @@
+# Named art styles for AI image providers (used once one is connected).
+# Prompts are built ONLY from a template + a style + allowed slots; free text
+# from competitors or scraped listings never reaches a prompt.
+styles:
+  kids_line_art:
+    description: "bold clean outlines for coloring pages"
+    line_weight: "thick uniform outlines"
+    fill: "no fill, pure white interior"
+    palette: "black ink only"
+    negatives: [gray, gradients, text, logos, shading, background scenery, cross-hatching]
+    composition: "single subject centered, subject fills over 70% of frame, plain white background"
+  cheerful_flat_color:
+    description: "flat colorful clip-art for cards and printables"
+    line_weight: "medium dark outlines"
+    fill: "flat solid colors"
+    palette: "theme palette only"
+    negatives: [text, logos, gradients, photorealism, shadows]
+    composition: "single subject centered, plain white background"
+
+templates:
+  coloring_subject: "{subject}, {line_weight}, {fill}, {palette}, {composition}. Avoid: {negatives}."
+  card_motif: "{subject} for a greeting card, {line_weight}, {fill}, {palette}, {composition}. Avoid: {negatives}."
+
+lint:
+  banned_words: [beautiful, stunning, amazing, masterpiece, "8k", "4k", hyperrealistic, trending, award-winning,
+                 "best quality", ultra detailed, epic, gorgeous]
+  required_slots: [subject, negatives]

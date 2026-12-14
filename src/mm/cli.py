@@ -4,7 +4,7 @@ Contract:
     main(argv) -> exit code. Every command runs inside a logged run (run_id
     in logs/ and, once the DB exists, in the runs table).
 
-Commands: init, doctor, backup, restore (M0); ingest, niches, calendar (M1); check, flags, override (M2); score, plan (M3).
+Commands: init, doctor, backup, restore (M0); ingest, niches, calendar (M1); check, flags, override (M2); score, plan (M3); propose, build, hypotheses (M4).
 
 Failure modes:
     Known errors (config, migration, backup) print one clear line and exit 1;
@@ -24,6 +24,7 @@ from . import __version__, backup, config, doctor
 from .calendar import events as cal
 from .compliance import gate as cg
 from .compliance.ocr import get_engine
+from .production import build as prod
 from .scoring import allocator as alloc
 from .scoring import run as scoring_run
 from .db import migrate as dbm
@@ -280,7 +281,69 @@ def cmd_plan(root: Path, args, log) -> int:
     return 0
 
 
-COMMANDS = {"score": cmd_score, "plan": cmd_plan, "check": cmd_check, "flags": cmd_flags, "override": cmd_override,
+def cmd_propose(root: Path, args, log) -> int:
+    cfg = config.load(root)
+    repo = _open_db(root, cfg)
+    try:
+        p = prod.propose(repo, cfg, root, args.niche_id, args.product, args.theme, args.price, args.reason)
+    except prod.ProposalRefused as e:
+        print(f"refused: {e}", file=sys.stderr)
+        return 1
+    finally:
+        repo.conn.close()
+    print(f"Hypothesis #{p.hypothesis_id}: {p.status}")
+    for n in p.notes:
+        print(f"  · {n}")
+    for f in p.flags:
+        print(f"  {'✗' if f.blocks else '!'} {f.severity} {f.flag_type} '{f.term}'")
+    if p.status == "approved_build":
+        print(f"\nNext:  mm build {p.hypothesis_id}")
+    log.info("propose", hypothesis=p.hypothesis_id, status=p.status)
+    return 0 if p.status != "blocked" else 1
+
+
+def cmd_build(root: Path, args, log) -> int:
+    cfg = config.load(root)
+    names = None
+    if args.names:
+        names = [l.strip() for l in Path(args.names).read_text().splitlines() if l.strip()]
+    gate = cg.Gate(cg.load_terms(root / "config" / "blocklist"), get_engine())
+    repo = _open_db(root, cfg)
+    try:
+        b = prod.build(repo, cfg, root, args.hypothesis_id, gate, names, log.run_id)
+    except prod.BuildRefused as e:
+        print(f"refused: {e}", file=sys.stderr)
+        return 1
+    finally:
+        repo.conn.close()
+    print(f"Hypothesis #{b.hypothesis_id}: {b.status.upper()}  ·  {b.page_count} pages  ·  {b.out_dir}")
+    for name, ok in b.qa.checks.items():
+        extra = f"  {b.qa.detail[name]}" if name in b.qa.detail else ""
+        print(f"  {'✓' if ok else '✗'} {name}{extra}")
+    for f in b.flags:
+        print(f"  {'✗' if f.blocks else '!'} compliance {f.severity} {f.flag_type} '{f.term}' in {f.where}")
+    print("  files:")
+    for f in b.files:
+        print(f"    {f}")
+    log.info("build", hypothesis=b.hypothesis_id, status=b.status, pages=b.page_count)
+    return 0 if b.status == "built" else 1
+
+
+def cmd_hypotheses(root: Path, args, log) -> int:
+    repo = _open_db(root, config.load(root))
+    rows = repo.list_hypotheses()
+    repo.conn.close()
+    if not rows:
+        print("No hypotheses yet:  mm propose NICHE_ID --product TYPE --theme THEME")
+        return 0
+    print(f"{'id':>4}  {'status':15s} {'product':20s} {'theme':12s} {'price':>6}  niche")
+    for r in rows:
+        print(f"{r['id']:>4}  {r['status']:15s} {r['product_type']:20s} {r['theme'] or '-':12s} "
+              f"${r['price']:>5.2f}  {r['seed_term']}")
+    return 0
+
+
+COMMANDS = {"propose": cmd_propose, "build": cmd_build, "hypotheses": cmd_hypotheses, "score": cmd_score, "plan": cmd_plan, "check": cmd_check, "flags": cmd_flags, "override": cmd_override,
             "init": cmd_init, "doctor": cmd_doctor, "backup": cmd_backup, "restore": cmd_restore,
             "ingest": cmd_ingest, "niches": cmd_niches, "calendar": cmd_calendar}
 
@@ -311,6 +374,16 @@ def build_parser() -> argparse.ArgumentParser:
     pl = sub.add_parser("plan", help="this week's allocation of design hours")
     pl.add_argument("--hours", type=float, default=10.0)
     pl.add_argument("--today", help="pretend today is YYYY-MM-DD")
+    pr = sub.add_parser("propose", help="turn a niche into a product hypothesis (score + margin + compliance gates)")
+    pr.add_argument("niche_id", type=int)
+    pr.add_argument("--product", required=True, help="digital_cards | digital_word_search | digital_bingo | kdp_activity")
+    pr.add_argument("--theme", required=True, help="a file in config/themes/ (e.g. valentines)")
+    pr.add_argument("--price", type=float)
+    pr.add_argument("--reason", help="required if the niche is unscored or below threshold; recorded")
+    bu = sub.add_parser("build", help="build a hypothesis's files, then QA + compliance them")
+    bu.add_argument("hypothesis_id", type=int)
+    bu.add_argument("--names", help="text file, one name per line, for personalized cards")
+    sub.add_parser("hypotheses", help="list hypotheses and their status")
     k = sub.add_parser("check", help="run the compliance gate on text, a file of lines, or images")
     k.add_argument("text", nargs="*", default=[])
     k.add_argument("--file", help="check each line of a text file separately")

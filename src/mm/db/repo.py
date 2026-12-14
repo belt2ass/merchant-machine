@@ -111,6 +111,59 @@ class Repo:
             (niche_id, utcnow(), model_version, -1.0 if score is None else score,
              json.dumps(components), json.dumps(feature_row_ids))).lastrowid
 
+    # --- hypotheses + assets -------------------------------------------------
+    def get_niche(self, niche_id: int) -> sqlite3.Row | None:
+        return self.conn.execute("SELECT * FROM niches WHERE id = ?", (niche_id,)).fetchone()
+
+    def latest_score(self, niche_id: int) -> sqlite3.Row | None:
+        return self.conn.execute("SELECT * FROM scores WHERE niche_id = ? ORDER BY ts DESC, id DESC LIMIT 1",
+                                 (niche_id,)).fetchone()
+
+    def add_hypothesis(self, niche_id: int, persona_id: int | None, event_id: int | None, product_type: str,
+                       theme: str, price: float, cost_estimate: float, personalized: bool,
+                       score_id: int | None, status: str) -> int:
+        return self.conn.execute(
+            "INSERT INTO hypotheses(niche_id, persona_id, event_id, product_type, theme, art_style_id, price, "
+            "cost_estimate, personalized, score_id, status, created_at) "
+            "VALUES (?, ?, ?, ?, ?, 'procedural', ?, ?, ?, ?, ?, ?)",
+            (niche_id, persona_id, event_id, product_type, theme, price, cost_estimate, int(personalized),
+             score_id, status, utcnow())).lastrowid
+
+    def get_hypothesis(self, hyp_id: int) -> sqlite3.Row | None:
+        return self.conn.execute("SELECT * FROM hypotheses WHERE id = ?", (hyp_id,)).fetchone()
+
+    def list_hypotheses(self) -> list[sqlite3.Row]:
+        return self.conn.execute(
+            "SELECT h.*, n.seed_term FROM hypotheses h JOIN niches n ON n.id = h.niche_id ORDER BY h.id").fetchall()
+
+    def set_hypothesis_status(self, hyp_id: int, status: str) -> None:
+        self.conn.execute("UPDATE hypotheses SET status = ? WHERE id = ?", (status, hyp_id))
+
+    def add_asset(self, hypothesis_id: int, kind: str, path: str, provider: str | None, provider_license: str | None,
+                  prompt: str | None, cost_usd: float, phash: str | None, qa_status: str, qa_detail: str | None) -> int:
+        return self.conn.execute(
+            "INSERT INTO assets(hypothesis_id, kind, path, provider, provider_license, prompt, cost_usd, phash, "
+            "qa_status, qa_detail, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (hypothesis_id, kind, path, provider, provider_license, prompt, cost_usd, phash, qa_status, qa_detail,
+             utcnow())).lastrowid
+
+    def retire_assets(self, hypothesis_id: int) -> None:
+        """Soft-retire earlier assets when a hypothesis is rebuilt (never deleted)."""
+        self.conn.execute("UPDATE assets SET status = 'superseded' WHERE hypothesis_id = ? AND status = 'active'",
+                          (hypothesis_id,))
+
+    def assets_for(self, hypothesis_id: int, active_only: bool = True) -> list[sqlite3.Row]:
+        sql = "SELECT * FROM assets WHERE hypothesis_id = ?" + (" AND status = 'active'" if active_only else "")
+        return self.conn.execute(sql + " ORDER BY id", (hypothesis_id,)).fetchall()
+
+    def phash_exists_elsewhere(self, phash: str, hypothesis_id: int) -> sqlite3.Row | None:
+        return self.conn.execute("SELECT * FROM assets WHERE phash = ? AND hypothesis_id != ? AND status = 'active' "
+                                 "LIMIT 1", (phash, hypothesis_id)).fetchone()
+
+    def event_id(self, name: str) -> int | None:
+        row = self.conn.execute("SELECT id FROM events WHERE name = ?", (name,)).fetchone()
+        return row[0] if row else None
+
     # --- fetch log -------------------------------------------------------------
     def log_fetch(self, run_id: str | None, source: str, request_key: str, status: str,
                   detail: str | None = None) -> None:

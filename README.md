@@ -36,6 +36,14 @@ the business's memory.
 | `mm flags` / `mm override` | Review flags; clear one only with a recorded human reason |
 | `mm score` | Rank niches with a breakdown: demand, competition, margin, timing, risk |
 | `mm plan --hours 10` | This week's design hours, split across the best niches |
+| `mm propose NICHE_ID --product kdp_activity --theme valentines` | Turn a niche into a product idea. Needs a passing score, or `--reason "..."` (recorded). Checks margin and compliance first |
+| `mm build HYP_ID [--names names.txt]` | Make the files (PDFs, listing images, KDP upload folder), then QA + compliance + OCR them |
+| `mm hypotheses` | Every product idea and where it stands (approved_build / built / qa_failed / blocked) |
+
+Products: `digital_cards`, `digital_word_search`, `digital_bingo` (Etsy instant downloads) and `kdp_activity`
+(a 48-page KDP paperback: interior.pdf, cover.pdf, metadata.json and a CHECKLIST.md you follow when uploading by hand).
+Themes live in `config/themes/` (valentines, st_patricks, easter, nurses_week). Set `shop.name` in
+`config/settings.yaml` to the name you want printed on KDP covers.
 | `mm calendar` | Events whose listing windows are open or opening soon (`--all` for every event) |
 
 ## Status
@@ -44,7 +52,7 @@ the business's memory.
 - [x] M1: CSV ingest + seasonal calendar
 - [x] M2: compliance gate
 - [x] M3: scoring + weekly allocator
-- [ ] M4: digital downloads + KDP books + QA
+- [x] M4: digital downloads + KDP books + QA
 - [ ] M5: listing writer + Etsy/Printify publishing + fulfillment queue
 - [ ] M6–M12: see PLAN.md
 
