@@ -29,11 +29,12 @@ gap:
 timing:
   outside_window_half_life_days: 30
 risk:
-  # seasonality_mismatch = 1.0 when the niche's demand peak is closer than
-  # min_days_before_peak (too late to get indexed), scaling down to 0 at
-  # lead_days. The timing BONUS can't penalize, so this is what catches
-  # "too late" niches.
+  # seasonality_mismatch: 0 while an event is upcoming or its window is open;
+  # late_mismatch once the window has closed; 1.0 when the event is fewer
+  # than min_days_before_peak away or already underway. The timing BONUS
+  # can't penalize, so this is what catches "too late" niches.
   min_days_before_peak: 30
+  late_mismatch: 0.6
   w_seasonality_mismatch: 0.6
   w_staleness: 0.4
   cap: 0.9
@@ -43,3 +44,21 @@ fees:                           # used in margin; verify against current platfor
   etsy_transaction_pct: 0.065
   etsy_processing_pct: 0.03
   etsy_processing_fixed: 0.25
+
+data:
+  max_age_days: 30              # features older than this count as fully stale
+
+products:                       # defaults for margin when scoring a niche
+  default_type: digital_bundle
+  types:
+    digital_bundle: {cogs: 0.00}
+    kdp_paperback:  {cogs: 3.00}   # rough printing cost; platform royalty handled later
+    pod_mug:        {cogs: 8.50}
+    pod_shirt:      {cogs: 12.00}
+
+allocation:
+  epsilon_explore: 0.15         # share of hours for niches never tested
+  event_reserve: 0.25           # share reserved for niches in an open event window
+  min_hours: 1.0                # don't hand out slivers
+  step_hours: 0.5               # round allocations to this
+  max_niches: 12                # cap the weekly plan's width

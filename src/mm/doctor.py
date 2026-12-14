@@ -135,6 +135,14 @@ def check_spend(_root, cfg) -> Check:
     return Check(status, "spend", f"${spent:.2f} of ${ceiling:.2f} monthly ceiling")
 
 
+def check_ocr(_root, _cfg) -> Check:
+    from .compliance.ocr import get_engine
+    if get_engine().name == "none":
+        return Check(WARN, "ocr", "no OCR: every image will be BLOCKED by the compliance gate. Install "
+                                  "tesseract (mac: brew install tesseract) and  pip install -e '.[ocr]'")
+    return Check(OK, "ocr", "tesseract available: text inside images is checked")
+
+
 def check_sources(_root, cfg) -> Check:
     sources = cfg.get("sources", {})
     enabled = sorted(k for k, v in sources.items() if isinstance(v, dict) and v.get("enabled"))
@@ -145,7 +153,7 @@ def check_sources(_root, cfg) -> Check:
 
 
 CHECKS: list[Callable] = [check_python, check_deps, check_dirs, check_db, check_env,
-                          check_hook, check_backup, check_spend, check_sources]
+                          check_hook, check_backup, check_spend, check_ocr, check_sources]
 
 
 def run_checks(root: Path) -> list[Check]:

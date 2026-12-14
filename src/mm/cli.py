@@ -4,7 +4,7 @@ Contract:
     main(argv) -> exit code. Every command runs inside a logged run (run_id
     in logs/ and, once the DB exists, in the runs table).
 
-Commands: init, doctor, backup, restore (M0); ingest, niches, calendar (M1); check, flags, override (M2).
+Commands: init, doctor, backup, restore (M0); ingest, niches, calendar (M1); check, flags, override (M2); score, plan (M3).
 
 Failure modes:
     Known errors (config, migration, backup) print one clear line and exit 1;
@@ -24,6 +24,8 @@ from . import __version__, backup, config, doctor
 from .calendar import events as cal
 from .compliance import gate as cg
 from .compliance.ocr import get_engine
+from .scoring import allocator as alloc
+from .scoring import run as scoring_run
 from .db import migrate as dbm
 from .sensing import ingest as ing
 from .sensing.base import SourceError
@@ -222,7 +224,63 @@ def cmd_override(root: Path, args, log) -> int:
     return 0
 
 
-COMMANDS = {"check": cmd_check, "flags": cmd_flags, "override": cmd_override,
+def _score(root: Path, args, persist: bool):
+    cfg = config.load(root)
+    events, defaults = cal.load_events(root / "config" / "events.yaml")
+    today = date.fromisoformat(args.today) if args.today else date.today()
+    repo = _open_db(root, cfg)
+    try:
+        return cfg, scoring_run.score_all(repo, cfg, events, today, defaults["min_lead_days"], persist=persist)
+    finally:
+        repo.conn.close()
+
+
+def cmd_score(root: Path, args, log) -> int:
+    cfg, results = _score(root, args, persist=True)
+    if not results:
+        print("No niches yet. Import some:  mm ingest FILE.csv")
+        return 0
+    good = [r for r in results if r.result.scored]
+    bad = [r for r in results if not r.result.scored]
+    thr = cfg.scoring["threshold"]["min_score"]
+    print(f"Niche scores · model {cfg.scoring['model_version']} · threshold {thr}\n")
+    if good:
+        print(f"  {'#':>3} {'score':>6}  {'seed term':40s} {'demand':>6} {'compet':>6} {'margin':>6} "
+              f"{'timing':>6} {'risk':>5}  event")
+        for i, r in enumerate(good[:args.top], 1):
+            c = r.result.components
+            mark = "" if r.result.score >= thr else "  (below threshold)"
+            print(f"  {i:>3} {r.result.score:6.3f}  {r.seed_term[:40]:40s} {c['demand']:6.2f} {c['competition']:6.2f} "
+                  f"{c['margin']:6.2f} {c['timing']:6.2f} {c['risk']:5.2f}  {r.event or '-'}{mark}")
+    if bad:
+        print(f"\n  {len(bad)} niche(s) not scored:")
+        reasons: dict[str, int] = {}
+        for r in bad:
+            reasons[r.result.blocked_reason] = reasons.get(r.result.blocked_reason, 0) + 1
+        for why, n in sorted(reasons.items(), key=lambda kv: -kv[1]):
+            print(f"    {n:>3} × {why}")
+    log.info("score_run", scored=len(good), unscored=len(bad))
+    return 0
+
+
+def cmd_plan(root: Path, args, log) -> int:
+    cfg, results = _score(root, args, persist=False)
+    cands = [alloc.Candidate(r.niche_id, r.seed_term, r.result.score, r.tested, r.event_open)
+             for r in results if r.result.scored and r.result.score >= cfg.scoring["threshold"]["min_score"]]
+    plan = alloc.allocate(cands, args.hours, cfg.scoring["allocation"])
+    print(f"Weekly plan · {args.hours:g} design hours\n")
+    if not plan.rows:
+        print(f"  {plan.note or 'no niches above the score threshold'}")
+        return 0
+    print(f"  {'hours':>5}  {'score':>6}  {'seed term':44s} why")
+    for row in plan.rows:
+        print(f"  {row.hours:5.1f}  {row.score:6.3f}  {row.label[:44]:44s} {' + '.join(row.slices)}")
+    print(f"\n  allocated {plan.allocated:g} of {args.hours:g} hours")
+    log.info("plan", hours=args.hours, rows=len(plan.rows))
+    return 0
+
+
+COMMANDS = {"score": cmd_score, "plan": cmd_plan, "check": cmd_check, "flags": cmd_flags, "override": cmd_override,
             "init": cmd_init, "doctor": cmd_doctor, "backup": cmd_backup, "restore": cmd_restore,
             "ingest": cmd_ingest, "niches": cmd_niches, "calendar": cmd_calendar}
 
@@ -247,6 +305,12 @@ def build_parser() -> argparse.ArgumentParser:
     c.add_argument("--days", type=int, default=120, help="horizon for upcoming windows (default 120)")
     c.add_argument("--today", help="pretend today is YYYY-MM-DD")
     c.add_argument("--all", action="store_true", help="show every event")
+    sc = sub.add_parser("score", help="score every niche and show the component breakdown")
+    sc.add_argument("--today", help="pretend today is YYYY-MM-DD")
+    sc.add_argument("--top", type=int, default=50)
+    pl = sub.add_parser("plan", help="this week's allocation of design hours")
+    pl.add_argument("--hours", type=float, default=10.0)
+    pl.add_argument("--today", help="pretend today is YYYY-MM-DD")
     k = sub.add_parser("check", help="run the compliance gate on text, a file of lines, or images")
     k.add_argument("text", nargs="*", default=[])
     k.add_argument("--file", help="check each line of a text file separately")

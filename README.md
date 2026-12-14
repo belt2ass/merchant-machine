@@ -34,6 +34,8 @@ the business's memory.
 | `mm niches` | List niches and their latest data |
 | `mm check "text"` | Compliance gate: blocks trademarks, franchises, misleading claims (`--file` for many lines, `--image` for pictures) |
 | `mm flags` / `mm override` | Review flags; clear one only with a recorded human reason |
+| `mm score` | Rank niches with a breakdown: demand, competition, margin, timing, risk |
+| `mm plan --hours 10` | This week's design hours, split across the best niches |
 | `mm calendar` | Events whose listing windows are open or opening soon (`--all` for every event) |
 
 ## Status
@@ -41,7 +43,7 @@ the business's memory.
 - [x] M0: skeleton, config, database, logging, secrets guard, backups, doctor
 - [x] M1: CSV ingest + seasonal calendar
 - [x] M2: compliance gate
-- [ ] M3: scoring + weekly allocator
+- [x] M3: scoring + weekly allocator
 - [ ] M4: digital downloads + KDP books + QA
 - [ ] M5: listing writer + Etsy/Printify publishing + fulfillment queue
 - [ ] M6–M12: see PLAN.md

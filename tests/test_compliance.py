@@ -162,3 +162,14 @@ def test_cli_check_flags_override(ready, capsys, tmp_path):
     assert main(["--root", str(ready), "override", str(fid), "--reason", "short"]) == 1
     assert main(["--root", str(ready), "override", str(fid), "--reason", "verified not used as a brand"]) == 0
     assert "Decision #" in capsys.readouterr().out
+
+
+@pytest.mark.skipif(get_engine().name == "none", reason="tesseract not installed")
+def test_real_ocr_catches_text_in_image(tmp_path):
+    from PIL import Image, ImageDraw, ImageFont
+    im = Image.new("RGB", (1400, 400), "white")
+    font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 80)
+    ImageDraw.Draw(im).text((60, 140), "Happy Pokemon Valentine!", font=font, fill="black")
+    im.save(tmp_path / "trap.png")
+    res = cg.Gate(cg.load_terms(REPO / "config" / "blocklist"), get_engine()).evaluate([], [tmp_path / "trap.png"])
+    assert res.blocked and res.flags[0].flag_type == "ocr"

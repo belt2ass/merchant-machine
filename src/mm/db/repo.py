@@ -93,6 +93,24 @@ class Repo:
             "LEFT JOIN niche_features f ON f.id = (SELECT id FROM niche_features WHERE niche_id = n.id "
             "ORDER BY ts DESC, id DESC LIMIT 1) WHERE n.status != 'killed' ORDER BY n.id").fetchall()
 
+    def scoring_inputs(self) -> list[sqlite3.Row]:
+        """Every live niche with its latest feature row (or NULLs) and whether it has been tested."""
+        return self.conn.execute(
+            "SELECT n.id AS niche_id, n.seed_term, p.name AS persona, f.*, f.id AS feature_id, "
+            "EXISTS(SELECT 1 FROM hypotheses h WHERE h.niche_id = n.id AND h.status IN "
+            "('published','measuring','winner','killed')) AS tested "
+            "FROM niches n LEFT JOIN personas p ON p.id = n.persona_id "
+            "LEFT JOIN niche_features f ON f.id = (SELECT id FROM niche_features WHERE niche_id = n.id "
+            "ORDER BY ts DESC, id DESC LIMIT 1) WHERE n.status NOT IN ('killed', 'blocked') ORDER BY n.id").fetchall()
+
+    def add_score(self, niche_id: int, model_version: str, score: float | None, components: dict,
+                  feature_row_ids: list[int]) -> int:
+        return self.conn.execute(
+            "INSERT INTO scores(niche_id, ts, model_version, score, components_json, feature_row_ids) "
+            "VALUES (?, ?, ?, ?, ?, ?)",
+            (niche_id, utcnow(), model_version, -1.0 if score is None else score,
+             json.dumps(components), json.dumps(feature_row_ids))).lastrowid
+
     # --- fetch log -------------------------------------------------------------
     def log_fetch(self, run_id: str | None, source: str, request_key: str, status: str,
                   detail: str | None = None) -> None:

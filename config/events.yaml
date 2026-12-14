@@ -12,6 +12,7 @@
 #
 # onset_days: how many days before the event buyers start searching.
 # lead_days:  how many days BEFORE the onset the listing window opens.
+# keywords: phrases in a seed term that tie it to this event (for timing).
 # verify: true means the date rule comes from memory and should be checked
 #         against an official source before building products around it.
 
@@ -21,29 +22,29 @@ defaults:
 
 events:
   # --- major holidays ---
-  - {name: "Valentine's Day",          rule: "fixed:02-14",        category: holiday,    onset_days: 30, personas: [teachers, everyone]}
-  - {name: "St. Patrick's Day",        rule: "fixed:03-17",        category: holiday,    onset_days: 25, personas: [teachers, everyone]}
-  - {name: "Easter",                   rule: "easter",             category: holiday,    onset_days: 35, personas: [teachers, everyone]}
-  - {name: "Mother's Day",             rule: "nth:2:sun:05",       category: holiday,    onset_days: 35, personas: [everyone]}
-  - {name: "Father's Day",             rule: "nth:3:sun:06",       category: holiday,    onset_days: 35, personas: [everyone]}
-  - {name: "Halloween",                rule: "fixed:10-31",        category: holiday,    onset_days: 45, personas: [teachers, everyone]}
-  - {name: "Thanksgiving",             rule: "nth:4:thu:11",       category: holiday,    onset_days: 30, personas: [teachers, everyone]}
-  - {name: "Christmas",                rule: "fixed:12-25",        category: holiday,    onset_days: 75, personas: [everyone]}
+  - {name: "Valentine's Day",          rule: "fixed:02-14",        category: holiday,    onset_days: 30, personas: [teachers, everyone], keywords: [valentine]}
+  - {name: "St. Patrick's Day",        rule: "fixed:03-17",        category: holiday,    onset_days: 25, personas: [teachers, everyone], keywords: [st patrick, shamrock]}
+  - {name: "Easter",                   rule: "easter",             category: holiday,    onset_days: 35, personas: [teachers, everyone], keywords: [easter]}
+  - {name: "Mother's Day",             rule: "nth:2:sun:05",       category: holiday,    onset_days: 35, personas: [everyone], keywords: [mothers day]}
+  - {name: "Father's Day",             rule: "nth:3:sun:06",       category: holiday,    onset_days: 35, personas: [everyone], keywords: [fathers day]}
+  - {name: "Halloween",                rule: "fixed:10-31",        category: holiday,    onset_days: 45, personas: [teachers, everyone], keywords: [halloween]}
+  - {name: "Thanksgiving",             rule: "nth:4:thu:11",       category: holiday,    onset_days: 30, personas: [teachers, everyone], keywords: [thanksgiving]}
+  - {name: "Christmas",                rule: "fixed:12-25",        category: holiday,    onset_days: 75, personas: [everyone], keywords: [christmas, xmas]}
 
   # --- seasons ---
-  - {name: "Graduation season",        rule: "fixed:05-01..06-15", category: season,     onset_days: 40, personas: [nurses, teachers, everyone]}
-  - {name: "End of school year",       rule: "fixed:05-20..06-10", category: season,     onset_days: 30, personas: [teachers]}
-  - {name: "Back to school",           rule: "fixed:08-01..09-05", category: season,     onset_days: 35, personas: [teachers]}
+  - {name: "Graduation season",        rule: "fixed:05-01..06-15", category: season,     onset_days: 40, personas: [nurses, teachers, everyone], keywords: [graduation, grad gift, pinning ceremony]}
+  - {name: "End of school year",       rule: "fixed:05-20..06-10", category: season,     onset_days: 30, personas: [teachers], keywords: [end of year, last day of school, end of school]}
+  - {name: "Back to school",           rule: "fixed:08-01..09-05", category: season,     onset_days: 35, personas: [teachers], keywords: [back to school, first day of school]}
 
   # --- profession & appreciation (our edge: most sellers ignore these) ---
-  - {name: "Public Safety Telecommunicators Week", rule: "fullweek:2:04",       category: profession, onset_days: 35, personas: [dispatchers], verify: true}
-  - {name: "Administrative Professionals Day",     rule: "fullweek:last:04@wed", category: profession, onset_days: 30, personas: [office], verify: true}
-  - {name: "Teacher Appreciation Week",            rule: "fullweek:1:05",       category: profession, onset_days: 35, personas: [teachers], verify: true}
-  - {name: "Nurses Week",                          rule: "fixed:05-06..05-12",  category: profession, onset_days: 35, personas: [nurses]}
-  - {name: "EMS Week",                             rule: "fullweek:3:05",       category: profession, onset_days: 30, personas: [ems], verify: true}
-  - {name: "Doctors' Day",                         rule: "fixed:03-30",         category: profession, onset_days: 25, personas: [medical], verify: true}
-  - {name: "Boss's Day",                           rule: "fixed:10-16",         category: profession, onset_days: 25, personas: [office], verify: true}
-  - {name: "Veterans Day",                         rule: "fixed:11-11",         category: holiday,    onset_days: 25, personas: [veterans]}
+  - {name: "Public Safety Telecommunicators Week", rule: "fullweek:2:04",       category: profession, onset_days: 35, personas: [dispatchers], verify: true, keywords: [dispatcher week, telecommunicator week, telecommunicators week]}
+  - {name: "Administrative Professionals Day",     rule: "fullweek:last:04@wed", category: profession, onset_days: 30, personas: [office], verify: true, keywords: [admin day, administrative professional]}
+  - {name: "Teacher Appreciation Week",            rule: "fullweek:1:05",       category: profession, onset_days: 35, personas: [teachers], verify: true, keywords: [teacher appreciation]}
+  - {name: "Nurses Week",                          rule: "fixed:05-06..05-12",  category: profession, onset_days: 35, personas: [nurses], keywords: [nurse week, nurses week]}
+  - {name: "EMS Week",                             rule: "fullweek:3:05",       category: profession, onset_days: 30, personas: [ems], verify: true, keywords: [ems week]}
+  - {name: "Doctors' Day",                         rule: "fixed:03-30",         category: profession, onset_days: 25, personas: [medical], verify: true, keywords: [doctors day]}
+  - {name: "Boss's Day",                           rule: "fixed:10-16",         category: profession, onset_days: 25, personas: [office], verify: true, keywords: [boss day]}
+  - {name: "Veterans Day",                         rule: "fixed:11-11",         category: holiday,    onset_days: 25, personas: [veterans], keywords: [veterans day]}
 
   # --- fun / awareness ---
-  - {name: "National Dog Day",         rule: "fixed:08-26",        category: awareness,  onset_days: 20, personas: [pet owners], verify: true}
+  - {name: "National Dog Day",         rule: "fixed:08-26",        category: awareness,  onset_days: 20, personas: [pet owners], verify: true, keywords: [dog day]}

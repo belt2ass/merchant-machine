@@ -40,6 +40,7 @@ class Event:
     lead_days: int
     personas: tuple[str, ...] = ()
     verify: bool = False
+    keywords: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -162,7 +163,8 @@ def load_events(path: Path) -> tuple[list[Event], dict]:
             ev = Event(name=raw["name"], rule=raw["rule"], category=raw["category"],
                        onset_days=int(raw.get("onset_days", 30)),
                        lead_days=int(raw.get("lead_days", defaults["lead_days"])),
-                       personas=tuple(raw.get("personas") or ()), verify=bool(raw.get("verify", False)))
+                       personas=tuple(raw.get("personas") or ()), verify=bool(raw.get("verify", False)),
+                       keywords=tuple(raw.get("keywords") or ()))
         except KeyError as e:
             raise RuleError(f"event {raw!r} is missing {e}") from None
         if ev.name in seen:
@@ -200,3 +202,15 @@ def actionable(ws: list[EventWindow], horizon_days: int) -> list[EventWindow]:
     """Windows open now, late-but-not-started, or opening within horizon_days."""
     return [w for w in ws if w.status in ("open", "late")
             or (w.status == "upcoming" and w.days_until_open <= horizon_days)]
+
+
+def match_event(seed_term: str, events: list[Event]) -> Event | None:
+    """The event a seed term is about, via keyword phrases (plural/punctuation-insensitive)."""
+    from ..compliance.matcher import normalize
+    toks = normalize(seed_term)
+    for ev in events:
+        for kw in ev.keywords:
+            k = normalize(kw)
+            if k and any(toks[i:i + len(k)] == k for i in range(len(toks) - len(k) + 1)):
+                return ev
+    return None

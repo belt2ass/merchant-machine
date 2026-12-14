@@ -1,0 +1,27 @@
+# Hand-labeled niches. Winners must clear the threshold and outrank every trap.
+winners:
+  - name: "retirement gift 911 dispatcher"
+    why: "low competition, real demand, bulk buyers"
+    features: {demand_proxy: 320, listing_count: 1850, median_review_count: 40, top10_review_share: 0.30, median_price: 24.99, trend_slope: 0.10}
+    ctx: {}
+  - name: "NICU nurse week gift personalized"
+    why: "in an open event window, moderate competition"
+    features: {demand_proxy: 880, listing_count: 4200, median_review_count: 85, top10_review_share: 0.40, median_price: 19.99, trend_slope: 0.25}
+    ctx: {event_status: open, days_until_window_open: 0, days_to_peak: 100}
+  - name: "beekeeper hive inspection logbook"
+    why: "KDP long tail: few listings, weak incumbents"
+    features: {demand_proxy: 150, listing_count: 380, median_review_count: 12, top10_review_share: 0.25, median_price: 9.99}
+    ctx: {product_type: kdp_paperback}
+traps:
+  - name: "funny cat shirt"
+    why: "saturated: huge listing count, review-heavy incumbents"
+    features: {demand_proxy: 5000, listing_count: 480000, median_review_count: 2400, top10_review_share: 0.85, median_price: 21.99}
+    ctx: {product_type: pod_shirt}
+  - name: "christmas coloring book (10 days out)"
+    why: "too late: event almost here"
+    features: {demand_proxy: 4000, listing_count: 9000, median_review_count: 300, top10_review_share: 0.6, median_price: 7.99}
+    ctx: {event_status: late, days_to_peak: 10}
+  - name: "$4.99 mug"
+    why: "price can't cover fees + printing"
+    features: {demand_proxy: 600, listing_count: 2000, median_review_count: 50, median_price: 4.99}
+    ctx: {product_type: pod_mug}
