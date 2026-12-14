@@ -1,0 +1,113 @@
+# Starter compliance blocklist for Merchant Machine (M2 loads this).
+# One term per line. "#" = comment. Fuzzy matching catches plurals/spacing.
+# Fail closed: if a term MIGHT be protected, it goes here. Remove only with a
+# recorded override decision. This list is a starting point, not legal advice.
+
+# --- kids' characters & franchises (classroom/Valentine risk) ---
+disney
+pixar
+marvel
+star wars
+frozen
+bluey
+paw patrol
+peppa pig
+pokemon
+minecraft
+fortnite
+roblox
+sesame street
+dr seuss
+cat in the hat
+peanuts
+snoopy
+hello kitty
+sanrio
+barbie
+hot wheels
+lego
+squishmallow
+care bears
+harry potter
+sonic
+super mario
+spiderman
+looney tunes
+scooby doo
+cocomelon
+gabby's dollhouse
+pete the cat
+grinch
+
+# --- candy / product brands that show up in Valentine puns ---
+sweethearts
+conversation hearts brand
+m&m
+skittles
+starburst
+hershey
+kit kat
+reese's
+nerds
+pop rocks
+ring pop
+crayola
+play-doh
+nerf
+stanley cup
+starbucks
+
+# --- school / teacher brands ---
+teachers pay teachers
+scholastic
+target dollar spot
+
+# --- nurse / medical brands ---
+figs
+littmann
+grey's anatomy
+johnson & johnson
+red cross
+american red cross
+
+# --- public safety / dispatch (agency marks & seals) ---
+fbi
+nypd
+lapd
+fdny
+911 official seal
+department of homeland security
+
+# --- sports leagues, events, teams (block all team names; add as found) ---
+nfl
+nba
+mlb
+nhl
+ncaa
+march madness
+final four
+super bowl
+olympics
+olympic
+world cup
+
+# --- universities (add specific schools as found) ---
+harvard
+yale
+stanford
+alabama crimson tide
+
+# --- celebrities & music ---
+taylor swift
+eras tour
+swiftie
+beyonce
+bts
+
+# --- phrases to verify before ever using ---
+# (trademark trolls register popular phrases; keep these blocked until checked)
+nurse life
+teacher life
+dispatcher life
+it's a beautiful day to save lives
+keep calm and
