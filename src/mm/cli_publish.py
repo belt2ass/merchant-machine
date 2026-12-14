@@ -198,6 +198,11 @@ def cmd_orders(root, args, log) -> int:
             f = repo.get_fulfillment(args.id)
             print(f"Approved. Now in Etsy: Orders → this order ({f['external_order_id'].split(':')[0]}) → "
                   f"send the buyer the PDF, then:  mm orders sent {args.id}")
+        elif args.action == "names":
+            if not args.file:
+                raise od.OrderError("give the list:  mm orders names ID --file list.txt")
+            n = od.set_names(repo, args.id, Path(args.file).read_text(encoding="utf-8"))
+            print(f"Order #{args.id}: {n} names loaded. Next:  mm orders render {args.id}")
         elif args.action == "sent":
             od.mark_sent(repo, args.id)
             print(f"Order #{args.id} marked sent.")
@@ -237,8 +242,9 @@ def add_parsers(sub) -> None:
     e = sub.add_parser("etsy", help="connect to Etsy, check the connection, find category ids")
     e.add_argument("action", choices=["connect", "status", "taxonomy"])
     e.add_argument("query", nargs="*", default=[])
-    o = sub.add_parser("orders", help="personalized-order queue: pull | render ID | approve ID | sent ID")
-    o.add_argument("action", nargs="?", default="list", choices=["list", "pull", "render", "approve", "sent"])
+    o = sub.add_parser("orders", help="personalized-order queue: pull | render ID | names ID --file | approve ID | sent ID")
+    o.add_argument("action", nargs="?", default="list", choices=["list", "pull", "render", "names", "approve", "sent"])
     o.add_argument("id", nargs="?", type=int)
     o.add_argument("--reason")
+    o.add_argument("--file", help="with 'names': the buyer's name list, one per line")
     o.add_argument("--all", action="store_true")

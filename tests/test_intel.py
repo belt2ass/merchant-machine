@@ -340,3 +340,24 @@ def test_cli_m6(live, capsys, monkeypatch):
 
 def test_cli_outcomes_empty(ready, capsys):
     assert main(["--root", str(ready), "outcomes"]) == 0 and "No live listings" in capsys.readouterr().out
+
+
+def test_cli_orders_names(shop, capsys, tmp_path, monkeypatch):
+    root, cfg, repo, hid, g = shop
+    _ready_to_publish(root)
+    lid = svc.draft(repo, cfg, root, hid, g, personalized=True).listing_id
+    svc.approve(repo, cfg, lid, REASON)
+    fake = FakeEtsy()
+    svc.publish(repo, cfg, root, lid, client_for(tmp_path, fake), live=True)
+    fake.receipts = [_receipt(1, 901, "LIST")]
+    import mm.cli_publish as cp
+    monkeypatch.setattr(cp, "CLIENT_FACTORY", lambda c: client_for(tmp_path, fake))
+    monkeypatch.setattr(cp, "get_engine", lambda: __import__("test_publish").CleanOcr())
+    R = ["--root", str(root)]
+    main(R + ["orders", "pull"])
+    assert main(R + ["orders", "render", "1"]) == 0 and "mm orders names 1" in capsys.readouterr().out
+    assert main(R + ["orders", "names", "1"]) == 1
+    names = tmp_path / "list.txt"
+    names.write_text("Ava\nLiam\n")
+    assert main(R + ["orders", "names", "1", "--file", str(names)]) == 0 and "2 names" in capsys.readouterr().out
+    assert main(R + ["orders", "render", "1"]) == 0 and "rendered" in capsys.readouterr().out
